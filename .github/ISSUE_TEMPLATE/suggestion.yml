@@ -1,0 +1,16 @@
+name: Suggestion
+description: An idea, a missing feature, or something that could be better
+labels: [suggestion]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What would you like, and how would you use it?
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Sketches, screenshots, examples from other tools...

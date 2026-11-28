@@ -1,0 +1,38 @@
+name: Bug report
+description: Something doesn't work or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Game build
+      options: [LIVE, PTU, Other / not sure]
+    validations:
+      required: true
+  - type: input
+    id: screen
+    attributes:
+      label: Screen
+      description: Xeneon Edge, or a normal monitor in a window? What size?
+      placeholder: e.g. floating window on a 2560x1440 monitor
+  - type: input
+    id: ship
+    attributes:
+      label: Ship or vehicle (if it matters)
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and screenshots
+      description: Drag data\app.log and data\server.log from the app's folder here, and any screenshots.
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: In the VERSION file in the app's folder

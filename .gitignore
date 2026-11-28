@@ -1,0 +1,4 @@
+data/*
+!data/window.json
+__pycache__/
+*.log

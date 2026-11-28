@@ -1,0 +1,103 @@
+# Spooner Systems
+
+A live cockpit dashboard for **Star Citizen**. It shows your ship, power,
+flight data, contracts and your own vitals on a second screen or in a floating
+window, so you can hide the in-game HUD and still see everything. Tap its
+buttons to press your own keybinds in the game.
+
+**Beta 0.1.0 - for invited testers. Please don't share the files or the link.**
+
+---
+
+## What you need
+
+- Windows 10 or 11 (64-bit)
+- Star Citizen
+- Microsoft Edge WebView2 Runtime. It is part of Windows 11 and almost every
+  Windows 10 PC already has it. If the app says it can't start its web engine,
+  install the "Evergreen Standalone Installer" from
+  <https://developer.microsoft.com/microsoft-edge/webview2/>.
+- An internet connection (the 3D ship view loads its 3D library online).
+
+Nothing else to install.
+
+## Install
+
+1. On this page, open **Releases** (right-hand side), and under the newest
+   release click **Source code (zip)** (about 650 MB, mostly ship models).
+2. Unzip it somewhere you can write to, for example `Documents\Spooner Systems`.
+   Not inside `Program Files`.
+3. Open the unzipped folder and double-click **Start Spooner Systems**.
+
+Windows may say "Windows protected your PC" the first time, because the app is
+new and not code-signed. Click **More info**, then **Run anyway**.
+
+## First start
+
+1. Click the **gear** (top right) to open Settings.
+2. Under **Game Folders**, click **FIND**. If it doesn't find your game, click
+   **ADD FOLDER** and pick the folder that holds `LIVE` (and `PTU`), usually
+   `C:\Program Files\Roberts Space Industries\StarCitizen`.
+3. If a build shows a cross next to "TELEMETRY IN USER.CFG", click
+   **SWITCH ON TELEMETRY**, then restart the game. This adds the game's own
+   telemetry setting to its `USER.cfg` (your old file is backed up next to it).
+4. Start Star Citizen and get in a ship. The badge at the top changes from
+   DEMO to **LIVE**.
+
+Until the game is sending data, the dash runs a demo so you can look around.
+
+## How it shows on screen
+
+- With a 32:9 screen (like the Corsair Xeneon Edge), it fills that screen.
+- Otherwise it opens as a **floating window**: drag any edge to resize it
+  (16:9 up to 32:9), drag an empty part of the top bar to move it, and click
+  the **pin** to keep it on top of the game.
+- Right-click the **tray icon** (bottom right of the taskbar) to change
+  **Display**, keep it on top, reload, or **Quit**.
+
+It never takes the keyboard from the game: clicking it doesn't pull the game
+out of focus.
+
+## Using it
+
+- **Tabs**: ON FOOT, FLIGHT, GROUND, MFD. **AUTO SWITCH** follows what you're doing.
+- **Cockpit lock**: stops accidental clicks. To unlock with the mouse,
+  **hold** the lock button for a second.
+- **Buttons that press keys** (power, landing gear, lights, flight assists,
+  countermeasures...): the dash presses *your* keybind for that action, and
+  only while Star Citizen is the window in front.
+  - Settings > **Keybinds** lists what it can press. It reads your own
+    keybinds; the dash can only press keyboard keys, not stick buttons.
+  - **ADD KEYBOARD KEYS FOR THE REST** gives any action without a keyboard key
+    a spare one. It only changes your keybind file with the game closed, and
+    backs it up first.
+- **Layout**: hold a tab, tile or panel title for half a second, then drag it
+  onto another to swap them. Settings > Layout puts everything back.
+- **MFD tab**: pick the page for each screen from its name at the bottom.
+- **Ship hologram**: by default it follows your ship, banking into turns and
+  pitching with climbs. Drag it to look around. Settings > Ship Rotation has
+  other options.
+
+## Good to know
+
+- Everything runs on your PC. Nothing is sent anywhere.
+- It reads the game's local telemetry and its `Game.log`. It only changes game
+  files when you press **SWITCH ON TELEMETRY** or **ADD KEYBOARD KEYS**, and
+  backs them up first.
+- The game doesn't send everything: no ammo counts, and no pitch or roll. The
+  hologram's movement is worked out from your heading and speed, so it's an
+  impression, not an exact copy.
+- Some game builds (often PTU) don't send telemetry at all. The dash then says
+  so.
+
+## Found a bug? Have an idea?
+
+Open the **Issues** tab on this page and choose **Bug report** or
+**Suggestion**. For a bug, please attach `data\app.log` and `data\server.log`
+from the app's folder and a screenshot if you can.
+
+## Remove it
+
+Right-click the tray icon > **Quit**, then delete the folder. To switch the
+game's telemetry off again, use the `USER.cfg.before-spooner-...` backup in
+your game folder, or delete the lines marked "Spooner Systems" from `USER.cfg`.

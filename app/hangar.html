@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spooner Systems · Hangar</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<style>
+  #hangar { display: grid; grid-template-columns: 1100px minmax(0, 1fr); gap: 14px; padding: 14px 16px; height: calc(720px - 74px); box-sizing: border-box; }
+  #stage3d { position: relative; overflow: hidden; }
+  #stage3d #viewer { position: absolute; inset: 0; touch-action: none; }
+  #stage3d .ptitle, #stage3d .hfoot { position: relative; z-index: 2; pointer-events: none; }
+  #stage3d { display: flex; flex-direction: column; padding: 16px 22px; }
+  .hfoot { margin-top: auto; display: flex; align-items: flex-end; gap: 20px; }
+  .hfoot .shipname { font-size: 52px; }
+  .hfoot .arrows { margin-left: auto; display: flex; gap: 10px; pointer-events: auto; }
+  .hfoot .arrows button { width: 74px; height: 64px; border: 1px solid var(--line2); color: var(--cyan); font-size: 30px; background: rgba(5, 10, 15, .7); }
+  .hfoot .arrows button:active { background: rgba(var(--acc-rgb), .3); }
+  #list { display: flex; flex-direction: column; padding: 16px 18px; min-height: 0; }
+  .makers { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  .makers button, .hbar button { height: 40px; padding: 0 14px; border: 1px solid var(--line); font-family: var(--cond); font-size: 14px; letter-spacing: .1em; color: var(--dim); }
+  .makers button.on, .hbar button.on { color: #fff; border-color: var(--cyan); background: rgba(var(--acc-rgb), .2); }
+  .ships { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; align-content: start; }
+  .ships button { height: 46px; padding: 0 12px; border: 1px solid var(--line); text-align: left; font-family: var(--cond); font-size: 15px; letter-spacing: .06em; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ships button small { display: block; font-size: 11px; color: var(--dim); letter-spacing: .14em; }
+  .ships button.on { border-color: var(--cyan); background: rgba(var(--acc-rgb), .2); }
+  .hbar { display: flex; align-items: center; gap: 12px; height: 74px; padding: 0 16px; box-sizing: border-box; border-bottom: 1px solid var(--line); }
+  .hbar .brand { margin-right: 18px; }
+  .hbar .spacer { flex: 1; }
+  .hbar .count { font-family: var(--cond); letter-spacing: .14em; color: var(--dim); font-size: 16px; }
+  .shipfilter { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+  .shipfilter .seg3 button { height: 46px; }
+  .makers { margin-top: 10px; }
+  #letterPad { position: absolute; left: 60px; right: auto; top: 110px; z-index: 20; }
+</style>
+</head>
+<body>
+<div id="root">
+  <div class="hbar">
+    <div class="brand"><span class="slashes"></span><b>SPOONER</b><i>//</i><span>SYSTEMS</span><small>HANGAR</small></div>
+    <span class="count" id="count"></span>
+    <div class="spacer"></div>
+    <button id="cycle">TAKE TURNS</button>
+    <button id="back">BACK TO THE DASH</button>
+  </div>
+  <main id="hangar">
+    <section id="stage3d" class="panel">
+      <div id="viewer"></div>
+      <div class="ptitle"><span data-icon="ship"></span><span id="htype">SHIP</span><span class="r" id="hcode"></span></div>
+      <div class="viewer-msg" id="viewerMsg"></div>
+      <div class="hfoot">
+        <div><div class="shipname" id="hname">—</div><div class="shipmaker" id="hmaker">—</div></div>
+        <div class="arrows"><button id="prev">&#8249;</button><button id="next">&#8250;</button></div>
+      </div>
+    </section>
+    <section id="list" class="panel">
+      <div class="ptitle"><span data-icon="ship"></span>EVERY SHIP AND VEHICLE<span class="r">TAP ONE TO SEE IT · DRAG IT TO TURN IT</span></div>
+      <div class="srow wide shipfilter"><div class="searchbox"><input id="shipSearch" class="pathbox" spellcheck="false" autocomplete="off" placeholder="SEARCH: NAME, MAKER OR CODE"><button id="shipClear" title="Clear the search">CLEAR &#10005;</button></div>
+        <div class="seg3" id="shipKind"><button data-kind="">ALL</button><button data-kind="SPACESHIP">SHIPS</button><button data-kind="GROUND">GROUND</button><button data-kind="HOVER">HOVER</button></div>
+        <span class="scount" id="shipCount"></span></div>
+      <div class="makers" id="makers"></div>
+      <div class="ships" id="ships"></div>
+    </section>
+  </main>
+<div id="letterPad" class="panel">
+  <div class="padshow" id="letterShow"></div>
+  <div class="keys"><button data-lkey="A">A</button><button data-lkey="B">B</button><button data-lkey="C">C</button><button data-lkey="D">D</button><button data-lkey="E">E</button><button data-lkey="F">F</button><button data-lkey="G">G</button><button data-lkey="H">H</button><button data-lkey="I">I</button><button data-lkey="J">J</button><button data-lkey="K">K</button><button data-lkey="L">L</button><button data-lkey="M">M</button><button data-lkey="N">N</button><button data-lkey="O">O</button><button data-lkey="P">P</button><button data-lkey="Q">Q</button><button data-lkey="R">R</button><button data-lkey="S">S</button><button data-lkey="T">T</button><button data-lkey="U">U</button><button data-lkey="V">V</button><button data-lkey="W">W</button><button data-lkey="X">X</button><button data-lkey="Y">Y</button><button data-lkey="Z">Z</button><button data-lkey="0">0</button><button data-lkey="1">1</button><button data-lkey="2">2</button><button data-lkey="3">3</button><button data-lkey="4">4</button><button data-lkey="5">5</button><button data-lkey="6">6</button><button data-lkey="7">7</button><button data-lkey="8">8</button><button data-lkey="9">9</button><button data-lkey=" ">SPACE</button><button data-lkey="back">&#9003;</button><button data-lkey="clear">CLEAR</button><button data-lkey="done" class="ok">DONE</button></div>
+</div>
+</div>
+<script type="module" src="js/hangar.js"></script>
+</body>
+</html>

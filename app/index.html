@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spooner Systems</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body class="boot">
+<div id="root">
+  <header id="top">
+    <div class="brand"><span class="slashes"></span><b>SPOONER</b><i>//</i><span>SYSTEMS</span><small>STAR CITIZEN TELEMETRY</small></div>
+    <nav id="tabs">
+      <button data-p="suit">ON FOOT</button>
+      <button data-p="flight">FLIGHT</button>
+      <button data-p="ground">GROUND</button>
+      <button data-p="mfd">MFD</button>
+    </nav>
+    <button id="autoBtn" class="chip"><span class="dot"></span>AUTO SWITCH</button>
+    <div class="spacer"></div>
+    <div id="src" class="badge demo"><span class="dot"></span><span class="t">DEMO</span><small class="s"></small></div>
+    <button id="pinBtn" class="iconbtn" title="Keep on top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/></svg></button>
+    <button id="lockBtn" class="lock"><span class="ico"></span><span class="t">COCKPIT LOCK</span><span class="hold"></span></button>
+    <button id="gearBtn" class="iconbtn" data-icon="gear"></button>
+  </header>
+  <main id="main">
+    <section id="left" class="panel">
+      <div id="shipPanel">
+        <div id="viewer"></div>
+        <div class="viewer-msg" id="viewerMsg"></div>
+        <div class="ptitle"><span data-icon="ship"></span>ACTIVE VEHICLE<span class="r" data-k="vtype"></span></div>
+        <div class="shipchips" data-k="chips"></div>
+        <div class="shipfoot">
+          <div class="shipname" data-k="shipname">—</div>
+          <div class="shipmaker" data-k="maker">—</div>
+          <div class="gearbox" id="gearbox"><span class="gico" data-icon="gearleg"></span><span class="gt" data-k="gear">—</span></div>
+          <div class="hullrow">
+            <div>
+              <div class="mini"><span>HULL</span><b class="num" data-k="hull">—</b></div>
+              <div class="seg" data-seg="hull" data-n="16"></div>
+              <div class="mini" style="margin-top:12px"><span>SHIELDS</span><b class="num" data-k="shield">—</b></div>
+              <div class="seg" data-seg="shield" data-n="16"></div>
+            </div>
+            <div class="minivit">
+              <div data-mv="health"><span data-icon="heart"></span><span class="mvl">HEALTH</span><b class="num" data-k="mvh">—</b><i></i></div>
+              <div data-mv="hunger"><span data-icon="food"></span><span class="mvl">NUTRITION</span><b class="num" data-k="mvf">—</b><i></i></div>
+              <div data-mv="thirst"><span data-icon="drop"></span><span class="mvl">HYDRATION</span><b class="num" data-k="mvd">—</b><i></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="mfdLeft">
+        <div class="mfdship"><div><div class="shipname" data-k="ml_name">—</div><div class="shipmaker" data-k="ml_maker">—</div></div><span class="mfdtype" data-k="ml_type"></span></div>
+        <section class="mfd" data-slot="0"></section>
+      </div>
+      <div id="personal">
+        <div class="ptitle"><span data-icon="person"></span>PERSONAL SYSTEMS<span class="r" data-k="pname"></span></div>
+        <div class="ploc"><span data-icon="pin"></span><div class="path" data-k="loc">—</div></div>
+        <div class="vitalring">
+          <div class="ring"><svg viewBox="0 0 280 280" data-k="ringsvg"></svg><div class="c"><b class="num" data-k="health">—</b><span>HEALTH</span></div></div>
+          <div class="hr">
+            <div class="mini"><span>HEART RATE</span><span data-k="hrstate"></span></div>
+            <div class="big num"><span data-k="hr">—</span><small>BPM</small></div>
+            <canvas id="ecg" width="560" height="180"></canvas>
+          </div>
+        </div>
+        <div class="bdl" data-t="bdl">
+          <div class="mini"><span><span data-icon="drop"></span>DRUG LEVEL (BDL)</span><b class="num" data-k="bdl">—</b></div>
+          <div class="seg" data-seg="bdl" data-n="3"></div>
+          <div class="sub" data-k="bdlsub"></div>
+        </div>
+        <div class="envlist">
+          <div><span>STANCE</span><b data-k="stance">—</b></div>
+          <div><span>AUEC</span><b class="num" data-k="uec">—</b></div>
+          <div><span>CRIMESTAT</span><b class="num" data-k="crime">—</b></div>
+        </div>
+      </div>
+    </section>
+    <section id="center">
+      <div class="view" id="flightTop">
+        <div class="tile panel big" data-t="speed">
+          <div class="lbl"><span data-icon="velocity"></span>VELOCITY</div>
+          <svg class="speedarc" viewBox="0 0 150 150" data-k="arc"></svg>
+          <div class="val num"><span data-k="speed">—</span><small>m/s</small></div>
+          <div class="sub" data-k="speedsub"></div>
+          <div class="boostline">
+            <div class="mini"><span>BOOST</span><b class="num" data-k="boost">—</b></div>
+            <div class="seg thin" data-seg="boost" data-n="20"></div>
+          </div>
+        </div>
+        <div class="tile panel" data-t="alt"><div class="lbl"><span data-icon="altitude"></span>ALTITUDE</div>
+          <div class="val num"><span data-k="alt">—</span><small>m</small></div><div class="sub"><span data-k="altsrc">RADAR</span> <b class="num" data-k="ralt">—</b> &nbsp; ATMO <b class="num" data-k="atmo">—</b></div></div>
+        <div class="tile panel" data-t="hdg"><div class="lbl"><span data-icon="heading"></span>HEADING</div>
+          <div class="val num"><span data-k="hdg">—</span><small>°</small></div><div class="tape" data-k="tape"><div class="marks"></div><div class="caret"></div></div></div>
+        <div class="tile panel" data-t="h2"><div class="lbl"><span data-icon="fuel"></span>HYDROGEN<span class="r num" data-k="h2">—</span></div>
+          <div class="seg" data-seg="h2" data-n="14"></div><div class="sub" data-k="h2sub"></div></div>
+        <div class="tile panel" data-t="qt"><div class="lbl"><span data-icon="quantum"></span>QUANTUM<span class="r num" data-k="qtf">—</span></div>
+          <div class="seg" data-seg="qtf" data-n="14"></div><div class="sub" data-k="qtsub"></div></div>
+        <div class="tile panel" data-t="vsi"><div class="lbl"><span data-icon="vsi"></span>VERTICAL SPEED</div>
+          <div class="val num"><span data-k="vsi">—</span><small>m/s</small></div><div class="sub" data-k="vsisub"></div></div>
+        <div class="tile panel" data-t="g"><div class="lbl"><span data-icon="g"></span>G-LOAD</div>
+          <div class="val num"><span data-k="g">—</span><small>G</small></div><div class="seg thin" data-seg="g" data-n="12"></div></div>
+        <div class="tile panel ctrls" data-t="ctrls" style="grid-column: span 2"><div class="lbl"><span data-icon="ifcs"></span>CONTROLS<span class="r" data-k="ctrlnote"></span></div>
+          <div class="cgrid">
+            <button class="cbtn" data-press="v_lights" data-st="lights"><span data-icon="light"></span><b>LIGHTS</b><i data-k="c_lights">—</i></button>
+            <button class="cbtn" data-press="v_ifcs_vector_decoupling_toggle" data-st="coupled"><span data-icon="ifcs"></span><b>FLIGHT</b><i data-k="c_coupled">—</i></button>
+            <button class="cbtn" data-press="v_vtol_toggle" data-st="vtol"><span data-icon="vtol"></span><b>VTOL</b><i data-k="c_vtol">—</i></button>
+            <button class="cbtn" data-press="v_flightready" data-st="ready"><span data-icon="power"></span><b>FLIGHT READY</b><i>PRESS</i></button>
+          </div></div>
+      </div>
+      <div class="view" id="mfdView">
+        <div class="mfdtop panel">
+          <div><small>VELOCITY</small><b class="num"><span data-k="m_speed">—</span><i data-k="m_speedu">m/s</i></b></div>
+          <div><small data-k="m_altl">ALTITUDE</small><b class="num"><span data-k="m_alt">—</span><i>m</i></b></div>
+          <div><small>HEADING</small><b class="num"><span data-k="m_hdg">—</span><i>°</i></b></div>
+          <div><small>VERTICAL</small><b class="num"><span data-k="m_vsi">—</span><i>m/s</i></b></div>
+          <div><small>G-LOAD</small><b class="num"><span data-k="m_g">—</span><i>G</i></b></div>
+          <div><small>HYDROGEN</small><b class="num" data-k="m_h2">—</b></div>
+          <div><small>BOOST</small><b class="num" data-k="m_boost">—</b></div>
+          <div><small>FLIGHT</small><b data-k="m_mode">—</b></div>
+          <div><small>GEAR</small><b data-k="m_gear">—</b></div>
+        </div>
+        <div class="mfds" id="mfds"><section class="mfd" data-slot="1"></section><section class="mfd" data-slot="2"></section><section class="mfd" data-slot="3"></section></div>
+      </div>
+      <div class="view" id="combatTop">
+        <div class="tile panel big" data-t="weap" style="grid-column: span 2">
+          <div class="lbl"><span data-icon="weapons"></span>WEAPONS<span class="r" data-k="preset"></span></div>
+          <ul class="wlist" data-k="wlist"></ul>
+        </div>
+        <div class="tile panel" data-t="cm" style="grid-row: span 2"><div class="lbl"><span data-icon="decoy"></span>COUNTERS</div>
+          <div class="cms"><button class="cmb" data-press="v_weapon_countermeasure_decoy_launch" data-hold="150"><b class="num" data-k="decoy">—</b><span>DECOY · TAP</span></button><button class="cmb" data-press="v_weapon_countermeasure_noise_launch"><b class="num" data-k="noise">—</b><span>NOISE · TAP</span></button></div>
+          <div class="sub" style="margin-top:auto" data-k="gimbal"></div></div>
+        <div class="tile panel" data-t="threat" style="grid-column: span 2"><div class="lbl"><span data-icon="alert"></span>THREAT</div>
+          <div class="threats" data-k="threats"></div></div>
+        <div class="tile panel" data-t="cvel" style="grid-column: span 2"><div class="lbl"><span data-icon="velocity"></span>VELOCITY</div>
+          <div class="val num"><span data-k="cspeed">—</span><small>m/s</small></div><div class="sub" data-k="cspeedsub"></div></div>
+      </div>
+      <div class="view" id="suitTop">
+        <div class="tile panel" data-t="o2"><div class="lbl"><span data-icon="oxygen"></span>OXYGEN</div>
+          <div class="val num"><span data-k="o2">—</span><small>%</small></div><div class="seg thin" data-seg="o2" data-n="14"></div></div>
+        <div class="tile panel" data-t="btemp"><div class="lbl"><span data-icon="temp"></span>BODY TEMP</div>
+          <div class="val num"><span data-k="btemp">—</span><small>°C</small></div><div class="sub" data-k="btempsub"></div></div>
+        <div class="tile panel" data-t="thirst"><div class="lbl"><span data-icon="drop"></span>HYDRATION</div>
+          <div class="val num"><span data-k="thirst">—</span><small>%</small></div><div class="seg thin" data-seg="thirst" data-n="14"></div></div>
+        <div class="tile panel" data-t="hunger"><div class="lbl"><span data-icon="food"></span>NUTRITION</div>
+          <div class="val num"><span data-k="hunger">—</span><small>%</small></div><div class="seg thin" data-seg="hunger" data-n="14"></div></div>
+        <div class="tile panel" data-t="breath"><div class="lbl"><span data-icon="leaf"></span>ATMOSPHERE</div>
+          <div class="val" style="font-size:34px"><span data-k="breath">—</span></div><div class="sub" data-k="breathsub"></div></div>
+        <div class="tile panel" data-t="etemp"><div class="lbl"><span data-icon="temp"></span>OUTSIDE</div>
+          <div class="val num"><span data-k="etemp">—</span><small>°C</small></div></div>
+        <div class="tile panel" data-t="press"><div class="lbl"><span data-icon="gauge"></span>PRESSURE</div>
+          <div class="val num"><span data-k="press">—</span><small data-k="pressu"></small></div></div>
+        <div class="tile panel" data-t="grav"><div class="lbl"><span data-icon="g"></span>GRAVITY</div>
+          <div class="val num"><span data-k="grav">—</span><small>G</small></div></div>
+        <div class="tile panel" data-t="rad"><div class="lbl"><span data-icon="radiation"></span>RADIATION</div>
+          <div class="val num"><span data-k="rad">—</span><small>rad/s</small></div></div>
+        <div class="tile panel" data-t="zone"><div class="lbl"><span data-icon="shield"></span>ZONE</div>
+          <div class="val" style="font-size:30px"><span data-k="zone">—</span></div><div class="sub" data-k="zonesub"></div></div>
+      </div>
+      <section id="power" class="panel">
+        <div class="ptitle"><span data-icon="power"></span>POWER MANAGEMENT<span class="r" data-k="pnote"></span><button class="preset" data-press="v_engineering_assignment_reset">RESET PRIORITY</button></div>
+        <div class="prow" id="prow"></div>
+      </section>
+      <section id="log" class="panel">
+        <div class="ptitle" style="color:var(--amber)"><span data-icon="alert" style="color:var(--amber)"></span>EVENT LOG<span class="r" data-k="logn"></span></div>
+        <ul id="logList"></ul>
+      </section>
+    </section>
+    <aside id="drawer">
+      <button class="handle" id="drawerHandle"><span data-icon="contract"></span><span class="n num" data-k="mcount">0</span><span class="v">CONTRACTS</span></button>
+      <div class="dbody">
+        <div class="ptitle"><span data-icon="contract"></span>ACTIVE CONTRACTS<span class="r num" data-k="mcount2"></span><button class="dclose" id="drawerClose" data-icon="chevron"></button></div>
+        <div class="mlist" id="mlist"></div>
+        <div class="msrc" data-k="msrc"></div>
+      </div>
+    </aside>
+  </main>
+  <footer id="bottom">
+    <div id="overall"><span class="dot"></span><span data-k="overall">ALL SYSTEMS NOMINAL</span></div>
+    <div id="anns"></div>
+    <div class="spacer"></div>
+    <div class="who" data-k="who"></div>
+    <span class="sep">|</span>
+    <div data-k="perf"></div>
+    <span class="sep">|</span>
+    <div class="num" data-k="session"></div>
+    <span class="sep">|</span>
+    <div class="num" data-k="clock"></div>
+  </footer>
+  <div id="settings">
+    <div class="sbox panel">
+      <div class="ptitle"><span data-icon="gear"></span>SETTINGS<span class="r">SAVED AS YOU GO</span></div>
+      <div class="ptitle" style="margin-top:6px"><span data-icon="contract"></span>GAME FOLDERS<span class="r">WHERE STAR CITIZEN IS · ADD AS MANY AS YOU HAVE (LIVE, PTU, TECH-PREVIEW...) · FOR CONTRACTS AND YOUR KEYBINDS</span></div>
+      <div class="srow wide"><input id="gameIn" class="pathbox" spellcheck="false" autocomplete="off" placeholder="TYPE A FOLDER AND PRESS ENTER TO ADD IT">
+        <div class="seg3"><button data-game="browse">ADD FOLDER</button><button data-game="find">FIND</button><button data-game="reset">DEFAULT</button></div></div>
+      <div class="gamestat" id="gameStat"></div>
+      <div class="ptitle" style="margin-top:6px"><span data-icon="gear"></span>GENERAL</div>
+      <div class="srow"><span>DATA SOURCE</span><div class="seg3" data-set="source"><button data-v="auto">AUTO</button><button data-v="demo">DEMO</button><button data-v="live">LIVE ONLY</button></div></div>
+      <div class="srow"><span>DEMO SCENE</span><div class="seg3" data-set="scene"><button data-v="cycle">CYCLE</button><button data-v="flight">FLIGHT</button><button data-v="combat">COMBAT</button><button data-v="foot">ON FOOT</button></div></div>
+      <div class="srow"><span>COCKPIT LOCK BLOCKS</span><div class="seg3" data-set="lockMode"><button data-v="mouse">MOUSE ONLY</button><button data-v="all">MOUSE + TOUCH</button></div></div>
+      <div class="srow"><span>SHIP ROTATION</span><div class="seg3" data-set="spin"><button data-v="follow">FOLLOW MY SHIP</button><button data-v="on">SLOW SPIN</button><button data-v="off">STILL</button></div></div>
+      <div class="srow"><span>CONTRACTS</span><div class="seg3" data-set="drawerAuto"><button data-v="on">OPEN ON NEW</button><button data-v="off">STAY CLOSED</button></div></div>
+      <div class="srow"><span>SHOWING</span><div class="seg3" data-set="units"><button data-v="metric">M / M·S</button><button data-v="km">KM / KM·H</button></div></div>
+      <div class="ptitle" style="margin-top:6px"><span data-icon="light"></span>ACCENT COLOUR<span class="r">THE HOLOGRAM AND EVERY HIGHLIGHT · WARNINGS STAY AMBER AND RED</span></div>
+      <div class="srow wide"><div class="accents" id="accents"></div>
+        <label class="hexbox"><i id="hexDot"></i>#<input id="hexIn" maxlength="7" spellcheck="false" autocomplete="off"></label></div>
+      <div class="ptitle" style="margin-top:6px"><span data-icon="ship"></span>LAYOUT<span class="r">HOLD A TAB, A TILE OR A PANEL'S TITLE FOR HALF A SECOND, THEN DRAG IT ONTO A LIT BOX: THEY SWAP</span></div>
+      <div class="srow wide"><div class="seg3"><button data-layout="reset">PUT EVERYTHING BACK</button></div></div>
+      <div class="ptitle" style="margin-top:6px"><span data-icon="gear"></span>KEYBINDS<span class="r">WHAT THE DASH PRESSES · KEYBOARD KEYS ONLY · YOUR STICK BUTTONS ARE SHOWN BUT IT CAN'T PRESS THEM</span></div>
+      <div class="srow wide"><div class="seg3"><button data-scanbinds="1">SCAN KEYBINDS</button><button data-assignbinds="1">ADD KEYBOARD KEYS FOR THE REST</button></div><span class="scount" id="bindSum"></span></div>
+      <div class="snote" id="bindAssign"></div>
+      <div class="bindlist" id="bindList"></div>
+      <div class="ptitle" style="margin-top:6px"><span data-icon="ship"></span>DEMO SHIP<span class="r">THE SHIP THE DEMO FLIES</span></div>
+      <div class="srow wide"><span>EVERY SHIP</span><div class="seg3"><button data-hangar="1">OPEN THE HANGAR · SEE EVERY MODEL BIG</button></div></div>
+      <div class="srow wide shipfilter"><div class="searchbox"><input id="shipSearch" class="pathbox" spellcheck="false" autocomplete="off" placeholder="SEARCH: NAME, MAKER OR CODE"><button id="shipClear" title="Clear the search">CLEAR &#10005;</button></div>
+        <div class="seg3" id="shipKind"><button data-kind="">ALL</button><button data-kind="spaceship">SHIPS</button><button data-kind="ground">GROUND</button><button data-kind="hover">HOVER</button></div>
+        <span class="scount" id="shipCount"></span></div>
+      <div class="smakers" id="shipMakers"></div>
+      <div class="shipgrid" id="shipgrid"></div>
+      <div class="snote" id="snote"></div>
+    </div>
+    <button class="iconbtn sclose" id="settingsClose" data-icon="close"></button>
+    <div id="letterPad" class="panel">
+      <div class="padshow" id="letterShow"></div>
+      <div class="keys"><button data-lkey="A">A</button><button data-lkey="B">B</button><button data-lkey="C">C</button><button data-lkey="D">D</button><button data-lkey="E">E</button><button data-lkey="F">F</button><button data-lkey="G">G</button><button data-lkey="H">H</button><button data-lkey="I">I</button><button data-lkey="J">J</button><button data-lkey="K">K</button><button data-lkey="L">L</button><button data-lkey="M">M</button><button data-lkey="N">N</button><button data-lkey="O">O</button><button data-lkey="P">P</button><button data-lkey="Q">Q</button><button data-lkey="R">R</button><button data-lkey="S">S</button><button data-lkey="T">T</button><button data-lkey="U">U</button><button data-lkey="V">V</button><button data-lkey="W">W</button><button data-lkey="X">X</button><button data-lkey="Y">Y</button><button data-lkey="Z">Z</button><button data-lkey="0">0</button><button data-lkey="1">1</button><button data-lkey="2">2</button><button data-lkey="3">3</button><button data-lkey="4">4</button><button data-lkey="5">5</button><button data-lkey="6">6</button><button data-lkey="7">7</button><button data-lkey="8">8</button><button data-lkey="9">9</button><button data-lkey=" ">SPACE</button><button data-lkey="back">&#9003;</button><button data-lkey="clear">CLEAR</button><button data-lkey="done" class="ok">DONE</button></div>
+    </div>
+    <div id="hexPad" class="panel">
+      <div class="padshow num" id="padShow">#</div>
+      <div class="keys">
+        <button data-key="0">0</button><button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+        <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button><button data-key="7">7</button>
+        <button data-key="8">8</button><button data-key="9">9</button><button data-key="a">A</button><button data-key="b">B</button>
+        <button data-key="c">C</button><button data-key="d">D</button><button data-key="e">E</button><button data-key="f">F</button>
+        <button data-key="back">&#9003;</button><button data-key="cancel">CANCEL</button><button data-key="ok" class="ok">SET</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast"></div>
+  <div id="standby"><div class="sb"><div class="brand"><span class="slashes"></span><b>SPOONER</b><i>//</i><span>SYSTEMS</span></div><div class="st">STANDBY</div><div class="sw">THE DASHBOARD IS NOT RUNNING</div></div></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

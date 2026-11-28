@@ -1,0 +1,24 @@
+{
+  "_about": "The only game actions the dash may press, and only into Star Citizen when it is the window in front. Read by the service (which keys to look up) and by the app on every press (bin\\SpoonerSystems.exe refuses anything not here). Names are the game's own action names.",
+  "actions": [
+    "v_power_toggle", "v_power_toggle_thrusters", "v_power_toggle_shields", "v_power_toggle_weapons",
+    "v_engineering_assignment_weapons_increase", "v_engineering_assignment_weapons_decrease",
+    "v_engineering_assignment_engine_increase", "v_engineering_assignment_engine_decrease",
+    "v_engineering_assignment_shields_increase", "v_engineering_assignment_shields_decrease",
+    "v_engineering_assignment_reset",
+    "v_engineering_assignment_weapons_max", "v_engineering_assignment_engine_max", "v_engineering_assignment_shields_max",
+    "v_toggle_landing_system", "v_vtol_toggle", "v_lights", "v_flightready",
+    "v_weapon_countermeasure_decoy_launch", "v_weapon_countermeasure_noise_launch",
+
+    "v_ifcs_vector_decoupling_toggle", "v_ifcs_throttle_swap_mode", "v_ifcs_gravity_compensation_toggle",
+    "v_auto_precision_mode_toggle", "v_ifcs_gsafe_on", "v_ifcs_gsafe_off", "v_ifcs_toggle_esp",
+    "v_ifcs_speed_limiter_toggle", "v_ifcs_proximity_assist_toggle", "v_ifcs_stability_toggle",
+    "v_light_amplification_toggle", "v_flight_advanced_hud_toggle",
+
+    "v_weapon_gimbals_state_toggle", "v_weapon_pip_prec_line_toggle", "v_weapon_staggered_fire_toggle",
+    "v_weapon_pip_toggle_lead_lag", "v_weapon_pip_combination_type_toggle", "v_weapon_pip_fade_toggle",
+    "v_weapon_ui_scale_toggle",
+
+    "v_mfd_quick_action_repair_all"
+  ]
+}
