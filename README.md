@@ -5,7 +5,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.1 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.2 - for invited testers. Please don't share the files or the link.**
 
 ---
 
@@ -52,8 +52,11 @@ Until the game is sending data, the dash runs a demo so you can look around.
 - Otherwise it opens as a **floating window**: drag any edge to resize it
   (16:9 up to 32:9), drag an empty part of the top bar to move it, and click
   the **pin** to keep it on top of the game.
+- It has a taskbar button like any app: click it to minimise or bring it
+  back, right-click it and **Close window** to quit.
 - Right-click the **tray icon** (bottom right of the taskbar) to change
-  **Display**, keep it on top, reload, or **Quit**.
+  **Display**, keep it on top, reload, or **Quit**. Double-click the tray icon
+  to bring the window to the front.
 
 It never takes the keyboard from the game: clicking it doesn't pull the game
 out of focus.
@@ -78,6 +81,13 @@ out of focus.
   pitching with climbs. Drag it to look around. Settings > Ship Rotation has
   other options.
 
+## Updates
+
+The app checks for new versions by itself. When one is out, an amber
+**UPDATE AVAILABLE** line appears under the name at the top: click it (or go to
+Settings > **Updates**) and press **INSTALL**. It downloads the update, installs
+it and restarts. Your settings are kept.
+
 ## Good to know
 
 - Everything runs on your PC. Nothing is sent anywhere.
@@ -98,6 +108,6 @@ from the app's folder and a screenshot if you can.
 
 ## Remove it
 
-Right-click the tray icon > **Quit**, then delete the folder. To switch the
+Close it (taskbar button > **Close window**, or tray icon > **Quit**), then delete the folder. To switch the
 game's telemetry off again, use the `USER.cfg.before-spooner-...` backup in
 your game folder, or delete the lines marked "Spooner Systems" from `USER.cfg`.

@@ -15,7 +15,7 @@
 <body class="boot">
 <div id="root">
   <header id="top">
-    <div class="brand"><span class="slashes"></span><b>SPOONER</b><i>//</i><span>SYSTEMS</span><small>STAR CITIZEN TELEMETRY</small></div>
+    <div class="brand"><span class="slashes"></span><b>SPOONER</b><i>//</i><span>SYSTEMS</span><small>STAR CITIZEN TELEMETRY</small><button id="updBanner" class="updbanner" type="button"></button></div>
     <nav id="tabs">
       <button data-p="suit">ON FOOT</button>
       <button data-p="flight">FLIGHT</button>
@@ -201,9 +201,10 @@
         <div class="seg3"><button data-game="browse">ADD FOLDER</button><button data-game="find">FIND</button><button data-game="reset">DEFAULT</button></div></div>
       <div class="gamestat" id="gameStat"></div>
       <div class="updsec" id="updSec">
-        <div class="ptitle" style="margin-top:6px"><span data-icon="gear"></span>UPDATES<span class="r" id="updVer"></span></div>
-        <div class="srow wide"><div class="seg3"><button data-upd="check">CHECK FOR UPDATES</button><button data-upd="install" id="updInstall">INSTALL</button></div><span class="scount" id="updStat"></span></div>
-        <div class="snote" id="updNotes"></div>
+        <div class="ptitle" style="margin-top:6px"><span data-icon="gear"></span>UPDATES</div>
+        <div class="srow wide"><div class="seg3"><button data-upd="check">CHECK FOR UPDATES</button><button data-upd="install" id="updInstall">INSTALL</button></div></div>
+        <div class="updinfo"><span id="updVer"></span><span id="updStat"></span></div>
+        <div class="snote updnotes" id="updNotes"></div>
       </div>
       <div class="ptitle" style="margin-top:6px"><span data-icon="gear"></span>GENERAL</div>
       <div class="srow"><span>DATA SOURCE</span><div class="seg3" data-set="source"><button data-v="auto">AUTO</button><button data-v="demo">DEMO</button><button data-v="live">LIVE ONLY</button></div></div>
