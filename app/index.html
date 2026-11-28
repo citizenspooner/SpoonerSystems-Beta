@@ -27,7 +27,7 @@
     <div id="src" class="badge demo"><span class="dot"></span><span class="t">DEMO</span><small class="s"></small></div>
     <button id="pinBtn" class="iconbtn" title="Keep on top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/></svg></button>
     <button id="lockBtn" class="lock"><span class="ico"></span><span class="t">COCKPIT LOCK</span><span class="hold"></span></button>
-    <button id="gearBtn" class="iconbtn" data-icon="gear"></button>
+    <button id="gearBtn" class="iconbtn" data-icon="wrench"></button>
   </header>
   <main id="main">
     <section id="left" class="panel">
@@ -42,6 +42,7 @@
           <div class="gearbox" id="gearbox"><span class="gico" data-icon="gearleg"></span><span class="gt" data-k="gear">—</span></div>
           <div class="hullrow">
             <div>
+              <div class="cmrow" id="cmRow"><div class="mini"><span>DECOY</span><b class="num" data-k="sp_decoy">—</b></div><div class="mini"><span>NOISE</span><b class="num" data-k="sp_noise">—</b></div></div>
               <div class="mini"><span>HULL</span><b class="num" data-k="hull">—</b></div>
               <div class="seg" data-seg="hull" data-n="16"></div>
               <div class="mini" style="margin-top:12px"><span>SHIELDS</span><b class="num" data-k="shield">—</b></div>
@@ -195,7 +196,7 @@
   </footer>
   <div id="settings">
     <div class="sbox panel">
-      <div class="ptitle"><span data-icon="gear"></span>SETTINGS<span class="r">SAVED AS YOU GO</span></div>
+      <div class="ptitle"><span data-icon="wrench"></span>SETTINGS<span class="r">SAVED AS YOU GO</span></div>
       <div class="ptitle" style="margin-top:6px"><span data-icon="contract"></span>GAME FOLDERS<span class="r">WHERE STAR CITIZEN IS · ADD AS MANY AS YOU HAVE (LIVE, PTU, TECH-PREVIEW...) · FOR CONTRACTS AND YOUR KEYBINDS</span></div>
       <div class="srow wide"><input id="gameIn" class="pathbox" spellcheck="false" autocomplete="off" placeholder="TYPE A FOLDER AND PRESS ENTER TO ADD IT">
         <div class="seg3"><button data-game="browse">ADD FOLDER</button><button data-game="find">FIND</button><button data-game="reset">DEFAULT</button></div></div>
