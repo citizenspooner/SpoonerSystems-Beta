@@ -34,7 +34,7 @@ new and not code-signed. Click **More info**, then **Run anyway**.
 
 ## First start
 
-1. Click the **gear** (top right) to open Settings.
+1. Tap the **spanner** (top right) to open Settings.
 2. Under **Game Folders**, click **FIND**. If it doesn't find your game, click
    **ADD FOLDER** and pick the folder that holds `LIVE` (and `PTU`), usually
    `C:\Program Files\Roberts Space Industries\StarCitizen`.
