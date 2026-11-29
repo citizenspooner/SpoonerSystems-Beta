@@ -125,7 +125,7 @@ Open the **Issues** tab on this page and choose **Bug report** or
 you can:
 
 - **Settings > SAVE CRASH REPORT** (or **Save a crash report** in the tray
-  icon's menu, if the app won't show) puts `SpoonerSystems-report-<date>.zip`
+  icon's menu, if the app won't show) puts `SpoonerSystems-report-(date and time).zip`
   on your Desktop. It holds the app's logs, any crash files, and your settings
   and window files. Nothing is sent anywhere: you attach it yourself.
 - If the app won't start at all, the same files are in the app's `data` folder.
