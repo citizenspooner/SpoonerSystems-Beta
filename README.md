@@ -5,7 +5,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.11 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.12 - for invited testers. Please don't share the files or the link.**
 
 ---
 
@@ -121,8 +121,14 @@ it and restarts. Your settings are kept.
 ## Found a bug? Have an idea?
 
 Open the **Issues** tab on this page and choose **Bug report** or
-**Suggestion**. For a bug, please attach `data\app.log` and `data\server.log`
-from the app's folder and a screenshot if you can.
+**Suggestion**. For a bug, please attach a crash report, and a screenshot if
+you can:
+
+- **Settings > SAVE CRASH REPORT** (or **Save a crash report** in the tray
+  icon's menu, if the app won't show) puts `SpoonerSystems-report-<date>.zip`
+  on your Desktop. It holds the app's logs, any crash files, and your settings
+  and window files. Nothing is sent anywhere: you attach it yourself.
+- If the app won't start at all, the same files are in the app's `data` folder.
 
 ## Remove it
 

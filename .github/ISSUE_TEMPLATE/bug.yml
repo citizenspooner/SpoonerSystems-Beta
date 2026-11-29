@@ -30,7 +30,7 @@ body:
     id: logs
     attributes:
       label: Logs and screenshots
-      description: Drag data\app.log and data\server.log from the app's folder here, and any screenshots.
+      description: Drag the crash report here (Settings > SAVE CRASH REPORT puts SpoonerSystems-report-<date>.zip on your Desktop), and any screenshots. If the app won't start, drag in the files from its data folder instead.
   - type: input
     id: version
     attributes:
