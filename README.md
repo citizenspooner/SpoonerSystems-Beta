@@ -5,7 +5,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.8 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.9 - for invited testers. Please don't share the files or the link.**
 
 ---
 
@@ -63,7 +63,7 @@ out of focus.
 
 ## Using it
 
-- **Tabs**: ON FOOT, FLIGHT, GROUND, MFD. **AUTO SWITCH** follows what you're doing.
+- **Tabs**: ON FOOT, FLIGHT, GROUND, MFD, SOCIAL. **AUTO SWITCH** follows what you're doing.
 - **Cockpit lock**: stops accidental clicks. To unlock with the mouse,
   **hold** the lock button for a second.
 - **Buttons that press keys** (power, landing gear, lights, flight assists,
@@ -80,6 +80,19 @@ out of focus.
 - **Ship hologram**: by default it follows your ship, banking into turns and
   pitching with climbs. Drag it to look around. Settings > Ship Rotation has
   other options.
+- **SOCIAL tab** (new, an early test): a party with your friends while you play.
+  - Press **START A PARTY** for a short code, and give it to your friends. They
+    tap the boxes under **HAVE A CODE?**, type it and press **JOIN**. Each
+    session gets a new code, and the party ends when everyone leaves.
+  - The list shows everyone in the party: online or away, their ship, and
+    where they are. Friends in the same place as you appear beside you as
+    holograms, with their hull and shields. Tap a ship for its details.
+  - The party leader can make squads: tap a name and pick a letter.
+  - Where people are needs the game to report locations (Star Citizen 5.0).
+    On builds that don't, you still see ships and status, but nobody is shown
+    beside you.
+  - With no game running, the tab plays a made-up demo party until a real
+    person joins.
 
 ## Updates
 
@@ -90,7 +103,12 @@ it and restarts. Your settings are kept.
 
 ## Good to know
 
-- Everything runs on your PC. Nothing is sent anywhere.
+- Everything runs on your PC. Nothing is sent anywhere, with one exception:
+  while you're in a party on the SOCIAL tab, your player name, ship, hull,
+  shields, flight mode, speed and the place you're in are sent to the party
+  server (party.citizenspooner.com) for the others in that party. Nothing is
+  kept: a party exists only while people are in it. Leave the party (or close
+  the app) and sending stops.
 - It reads the game's local telemetry and its `Game.log`. It only changes game
   files when you press **SWITCH ON TELEMETRY** or **ADD KEYBOARD KEYS**, and
   backs them up first.
