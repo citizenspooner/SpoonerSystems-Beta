@@ -5,7 +5,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.12 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.13 - for invited testers. Please don't share the files or the link.**
 
 ---
 
@@ -124,10 +124,13 @@ Open the **Issues** tab on this page and choose **Bug report** or
 **Suggestion**. For a bug, please attach a crash report, and a screenshot if
 you can:
 
+- **Settings > SEND REPORT** sends the app's logs and settings straight to
+  Spooner Systems (your Windows username is taken out first). After a crash the
+  app also asks, once, whether to send one. Nothing is sent unless you choose to.
 - **Settings > SAVE CRASH REPORT** (or **Save a crash report** in the tray
   icon's menu, if the app won't show) puts `SpoonerSystems-report-(date and time).zip`
   on your Desktop. It holds the app's logs, any crash files, and your settings
-  and window files. Nothing is sent anywhere: you attach it yourself.
+  and window files. This one stays on your PC: you attach it yourself.
 - If the app won't start at all, the same files are in the app's `data` folder.
 
 ## Remove it
