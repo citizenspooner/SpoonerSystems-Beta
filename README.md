@@ -5,7 +5,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.13 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.14 - for invited testers. Please don't share the files or the link.**
 
 ---
 
@@ -132,6 +132,10 @@ you can:
   on your Desktop. It holds the app's logs, any crash files, and your settings
   and window files. This one stays on your PC: you attach it yourself.
 - If the app won't start at all, the same files are in the app's `data` folder.
+- **Settings > SEND GAME CRASH** is for when Star Citizen itself crashes. It sends
+  the game's own crash notes (its log, its build and graphics details, and the
+  Easy Anti-Cheat log), with your Windows username, account number and IP
+  addresses taken out. Only when you press it.
 
 ## Remove it
 
