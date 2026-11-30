@@ -5,7 +5,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.16 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.17 - for invited testers. Please don't share the files or the link.**
 
 ---
 
