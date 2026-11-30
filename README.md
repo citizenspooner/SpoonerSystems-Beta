@@ -5,7 +5,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.18 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.19 - for invited testers. Please don't share the files or the link.**
 
 ---
 
@@ -92,6 +92,9 @@ out of focus.
     where they are. Friends in the same place as you appear beside you as
     holograms, with their hull and shields. Tap a ship for its details.
   - The party leader can make squads: tap a name and pick a letter.
+  - The leader can take someone out of a squad or out of the party (squad
+    leads can take people out of their own squad). Someone taken out of the
+    party can't rejoin with that code: they wait for a new party.
   - Where people are needs the game to report locations (Star Citizen 5.0).
     On builds that don't, you still see ships and status, but nobody is shown
     beside you.

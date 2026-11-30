@@ -12,7 +12,7 @@
 } }
 </script>
 </head>
-<body class="boot">
+<body class="boot release">
 <div id="root">
   <header id="top">
     <div class="brand"><b>SPOONER</b><i>//</i><span>SYSTEMS</span><small>STAR CITIZEN COMPANION</small><button id="updBanner" class="updbanner" type="button"></button></div>
@@ -227,10 +227,13 @@
         <label class="hexbox"><i id="hexDot"></i>#<input id="hexIn" maxlength="7" spellcheck="false" autocomplete="off"></label></div>
       <div class="ptitle" style="margin-top:6px"><span data-icon="ship"></span>LAYOUT<span class="r">HOLD A TAB, A TILE OR A PANEL'S TITLE FOR HALF A SECOND, THEN DRAG IT ONTO A LIT BOX: THEY SWAP</span></div>
       <div class="srow wide"><div class="seg3"><button data-layout="reset">PUT EVERYTHING BACK</button></div></div>
-      <div class="ptitle" style="margin-top:6px"><span data-icon="gear"></span>KEYBINDS<span class="r">WHAT THE DASH PRESSES · KEYBOARD KEYS ONLY · YOUR STICK BUTTONS ARE SHOWN BUT IT CAN'T PRESS THEM</span></div>
-      <div class="srow wide"><div class="seg3"><button data-scanbinds="1">SCAN KEYBINDS</button><button data-assignbinds="1">ADD KEYBOARD KEYS FOR THE REST</button></div><span class="scount" id="bindSum"></span></div>
-      <div class="snote" id="bindAssign"></div>
-      <div class="bindlist" id="bindList"></div>
+      <details class="sfold" id="bindFold">
+        <summary class="ptitle" style="margin-top:6px"><span data-icon="gear"></span>KEYBINDS<i class="sfold-arrow"></i><span class="r">WHAT THE DASH PRESSES · TAP TO SHOW · KEYBOARD KEYS ONLY</span></summary>
+        <div class="srow wide"><div class="seg3"><button data-scanbinds="1">SCAN KEYBINDS</button><button data-assignbinds="1">ADD KEYBOARD KEYS FOR THE REST</button></div><span class="scount" id="bindSum"></span></div>
+        <div class="snote" id="bindAssign"></div>
+        <div class="bindlist" id="bindList"></div>
+      </details>
+      <div class="devonly">
       <div class="ptitle" style="margin-top:6px"><span data-icon="ship"></span>DEMO SHIP<span class="r">THE SHIP THE DEMO FLIES</span></div>
       <div class="srow wide"><span>EVERY SHIP</span><div class="seg3"><button data-hangar="1">OPEN THE HANGAR · SEE EVERY MODEL BIG</button></div></div>
       <div class="srow wide shipfilter"><div class="searchbox"><input id="shipSearch" class="pathbox" spellcheck="false" autocomplete="off" placeholder="SEARCH: NAME, MAKER OR CODE"><button id="shipClear" title="Clear the search">CLEAR &#10005;</button></div>
@@ -239,6 +242,7 @@
       <div class="smakers" id="shipMakers"></div>
       <div class="shipgrid" id="shipgrid"></div>
       <div class="snote" id="snote"></div>
+      </div>
     </div>
     <button class="iconbtn sclose" id="settingsClose" data-icon="close"></button>
     <div id="letterPad" class="panel">
