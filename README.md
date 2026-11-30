@@ -5,7 +5,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.17 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.18 - for invited testers. Please don't share the files or the link.**
 
 ---
 
@@ -64,6 +64,10 @@ out of focus.
 ## Using it
 
 - **Tabs**: ON FOOT, FLIGHT, GROUND, MFD, SOCIAL. **AUTO SWITCH** follows what you're doing.
+  - **Right-click a tab** and pick **OPEN ... IN ITS OWN WINDOW** to have that tab
+    in a window of its own (move it, resize it, pin it on top, close it with its
+    X). While it's out it leaves the tab bar; closing the window puts it back.
+  - Settings > **TABS** turns tabs you don't use off the bar.
 - **Cockpit lock**: stops accidental clicks. To unlock with the mouse,
   **hold** the lock button for a second.
 - **Buttons that press keys** (power, landing gear, lights, flight assists,
