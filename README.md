@@ -5,7 +5,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.21 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.22 - for invited testers. Please don't share the files or the link.**
 
 Unofficial and fan-made: not affiliated with or endorsed by Cloud Imperium Games
 or Corsair. Star Citizen, its ships, names and all other game content belong to
@@ -121,6 +121,15 @@ it and restarts. Your settings are kept.
   server (party.citizenspooner.com) for the others in that party. Nothing is
   kept: a party exists only while people are in it. Leave the party (or close
   the app) and sending stops.
+- **Friends** (SOCIAL > FRIENDS): in a party, tap someone's name and choose
+  ADD FRIEND; once they accept, you see when each other is online and can
+  invite each other straight to a party. Your friends list is kept on your PC.
+  While the app is open and you have a friend (or are in a party), it stays
+  connected to the party server so friends can see you're online and invite
+  you; nothing is kept there. **APPEAR OFFLINE** in the FRIENDS panel hides
+  you, and an invite always asks JOIN or NO first. Tick **ORG** next to a friend,
+  then switch the panel to **ORG** to see just your org's people; only you see
+  those marks.
 - It reads the game's local telemetry and its `Game.log`. It only changes game
   files when you press **SWITCH ON TELEMETRY** or **ADD KEYBOARD KEYS**, and
   backs them up first.

@@ -159,7 +159,12 @@ static class Keys
     }
 
     static readonly object gate = new object();
-    static int lastPress = 0;
+    // A stopwatch, not Environment.TickCount: that goes negative once Windows has been up for
+    // ~25 days, and "now - 0 < 120" then refused every press as "too quick".
+    static readonly Stopwatch clock = Stopwatch.StartNew();
+    static long lastPress = -10000;
+    public const int PRESSED = 0, TOO_QUICK = 1, BLOCKED = 2;
+    public static int lastError;
 
     // "lalt+f5" -> scan codes, modifiers first. null if anything is unknown.
     public static List<int> Parse(string keys)
@@ -198,12 +203,13 @@ static class Keys
     }
 
     // Press and release, with modifiers held around the key. Blocks for holdMs.
-    public static bool Press(List<int> codes, int holdMs)
+    // PRESSED, TOO_QUICK (another press under 120 ms ago) or BLOCKED (Windows refused it).
+    public static int Press(List<int> codes, int holdMs)
     {
         lock (gate)
         {
-            int now = Environment.TickCount;
-            if (unchecked(now - lastPress) < 120) return false;
+            long now = clock.ElapsedMilliseconds;
+            if (now - lastPress < 120) return TOO_QUICK;
             lastPress = now;
             var down = new List<Native.INPUT>();
             var up = new List<Native.INPUT>();
@@ -213,7 +219,13 @@ static class Keys
             // modifiers a moment before the key, as a hand would
             for (int i = 0; i < down.Count; i++)
             {
-                if (Native.SendInput(1, new[] { down[i] }, size) != 1) return false;
+                if (Native.SendInput(1, new[] { down[i] }, size) != 1)
+                {
+                    // Windows said no: usually Star Citizen runs as administrator and this doesn't
+                    lastError = Marshal.GetLastWin32Error();
+                    for (int j = i - 1; j >= 0; j--) Native.SendInput(1, new[] { Key(codes[j], true) }, size);   // let go of what went down
+                    return BLOCKED;
+                }
                 if (i < down.Count - 1) Thread.Sleep(25);
             }
             Thread.Sleep(Math.Max(30, Math.Min(holdMs, 600)));
@@ -222,7 +234,7 @@ static class Keys
                 Native.SendInput(1, new[] { up[i] }, size);
                 if (i < up.Count - 1) Thread.Sleep(15);
             }
-            return true;
+            return PRESSED;
         }
     }
 
@@ -949,8 +961,11 @@ class DashForm : Form
         string act = action, g = game, k2 = keys, w = why;
         System.Threading.ThreadPool.QueueUserWorkItem(delegate
         {
-            bool ok = w == null && Keys.Press(codes, hold);
-            if (w == null && !ok) w = "too quick - one press at a time";
+            int res = w == null ? Keys.Press(codes, hold) : Keys.BLOCKED;
+            bool ok = w == null && res == Keys.PRESSED;
+            if (w == null && res == Keys.TOO_QUICK) w = "too quick - one press at a time";
+            if (w == null && res == Keys.BLOCKED)
+                w = "Windows blocked the key (error " + Keys.lastError + ") - if Star Citizen runs as administrator, run Spooner Systems as administrator too";
             Log((ok ? "pressed " : "did not press ") + act + (k2 != null ? " (" + k2 + ")" : "") + (g != null ? " in " + g : "") + (ok ? "" : " - " + w));
             string reply = "{\"type\":\"pressed\",\"action\":\"" + act + "\",\"ok\":" + (ok ? "true" : "false") +
                            ",\"why\":" + new JavaScriptSerializer().Serialize(w ?? "") + "}";
