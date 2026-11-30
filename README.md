@@ -5,7 +5,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.22 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.23 - for invited testers. Please don't share the files or the link.**
 
 Unofficial and fan-made: not affiliated with, endorsed or supported by Cloud
 Imperium or Corsair (please don't ask CIG support about it). Star Citizen(R),
@@ -135,6 +135,11 @@ it and restarts. Your settings are kept.
   you, and an invite always asks JOIN or NO first. Tick **ORG** next to a friend,
   then switch the panel to **ORG** to see just your org's people; only you see
   those marks.
+- **Beacons** (SOCIAL > BEACON): call your friends for **medical help** or
+  **reinforcements**. A beacon starts a party if you're not in one, and goes to
+  all your friends (or just your ORG) who have switched that kind on; tapping
+  ACCEPT joins your party. It sends your name, where you are and your party
+  code. Getting beacons is **off** until you tick each kind you want.
 - It reads the game's local telemetry and its `Game.log`. It only changes game
   files when you press **SWITCH ON TELEMETRY** or **ADD KEYBOARD KEYS**, and
   backs them up first.

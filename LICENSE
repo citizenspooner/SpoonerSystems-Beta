@@ -101,6 +101,9 @@ Spooner Systems works on your own PC. It only sends something in these cases:
   see it and invite you. It holds your name and a friend code made from the
   app's own random ID. APPEAR OFFLINE hides you. Your friends list and ORG
   marks stay on your PC.
+- Beacons (SOCIAL > BEACON): when you send one, your player name, where you
+  are and your party code go to your friends (or your ORG) who have switched
+  that kind of beacon on. Getting beacons is off until you switch it on.
 - Reports: only when you press SEND REPORT or SEND GAME CRASH (or say yes
   after a crash), the app's logs and settings, or the game's crash files, go
   to the developer, with your Windows username taken out, plus your player
