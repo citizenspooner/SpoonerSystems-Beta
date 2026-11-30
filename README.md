@@ -5,7 +5,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.20 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.21 - for invited testers. Please don't share the files or the link.**
 
 Unofficial and fan-made: not affiliated with or endorsed by Cloud Imperium Games
 or Corsair. Star Citizen, its ships, names and all other game content belong to

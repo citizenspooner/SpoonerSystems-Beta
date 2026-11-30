@@ -529,6 +529,27 @@ class DashForm : Form
         Log(WindowState == FormWindowState.Maximized ? "window fills its screen" : "window back to its own size");
     }
 
+    // Filled, it is never kept on top (testers, 30 Nov: filled over the game, they lost the mouse
+    // and couldn't get back). On top and filled, it hid the whole game screen while the game, still
+    // in front underneath, held the mouse. Not on top, Alt+Tab or a click brings the game back over it.
+    // Called whenever the size changes, so the taskbar's restore counts too.
+    bool wasFilled;
+    void FillChanged()
+    {
+        if (!Windowed) return;
+        bool filled = WindowState == FormWindowState.Maximized;
+        bool top = cfg.pinned && !filled;
+        if (TopMost != top) TopMost = top;
+        if (filled != wasFilled) { wasFilled = filled; TellHost(); }
+    }
+
+    void Unfill()
+    {
+        if (!Windowed || WindowState != FormWindowState.Maximized) return;
+        WindowState = FormWindowState.Normal;
+        Log("window back to its own size (tray)");
+    }
+
     // the page asks to move the window: an empty part of its top bar was pressed
     void BeginMove()
     {
@@ -565,7 +586,7 @@ class DashForm : Form
 
     void SetPin(bool on)
     {
-        cfg.pinned = on; TopMost = on; SaveSettings();
+        cfg.pinned = on; TopMost = on && WindowState != FormWindowState.Maximized; SaveSettings();
         Log(on ? "window kept on top" : "window no longer kept on top");
         TellHost();
     }
@@ -575,7 +596,62 @@ class DashForm : Form
     {
         if (core == null) return;
         string mode = Windowed ? "window" : "edge";
-        try { core.PostWebMessageAsString("{\"type\":\"host\",\"mode\":\"" + mode + "\",\"pinned\":" + (cfg.pinned ? "true" : "false") + "}"); } catch { }
+        // "mirror": this app passes the page's stream-view state on to the service (below)
+        bool filled = Windowed && WindowState == FormWindowState.Maximized;
+        try { core.PostWebMessageAsString("{\"type\":\"host\",\"mode\":\"" + mode + "\",\"pinned\":" + (cfg.pinned ? "true" : "false") + ",\"filled\":" + (filled ? "true" : "false") + ",\"mirror\":true}"); } catch { }
+    }
+
+    // ------------------------------------------------------------ the stream view's state
+    // While OBS watches, the page sends its state up to 15 times a second. Sent by the page
+    // itself (fetch), the web engine kept something of every request: the page grew ~33 MB a
+    // minute and died every ~27 minutes for the whole stream. So the page
+    // hands it here and this sends it: latest wins, one at a time, on a thread of its own.
+    static readonly object mirrorGate = new object();
+    static string mirrorNext;
+    static readonly AutoResetEvent mirrorWake = new AutoResetEvent(false);
+    static Thread mirrorThread;
+    static bool mirrorSaidFail;
+
+    void Mirror(string body)
+    {
+        lock (mirrorGate)
+        {
+            mirrorNext = body;
+            if (mirrorThread == null)
+            {
+                mirrorThread = new Thread(MirrorLoop) { IsBackground = true, Name = "mirror" };
+                mirrorThread.Start();
+            }
+        }
+        mirrorWake.Set();
+    }
+
+    void MirrorLoop()
+    {
+        while (true)
+        {
+            mirrorWake.WaitOne();
+            string body;
+            lock (mirrorGate) { body = mirrorNext; mirrorNext = null; }
+            if (body == null) continue;
+            try
+            {
+                byte[] bytes = System.Text.Encoding.UTF8.GetBytes(body);
+                var rq = (HttpWebRequest)WebRequest.Create(URL + "api/mirror");
+                rq.Method = "PUT";
+                rq.ContentType = "application/json";
+                rq.Proxy = null;
+                rq.Timeout = 2000;
+                rq.ContentLength = bytes.Length;
+                using (var s = rq.GetRequestStream()) s.Write(bytes, 0, bytes.Length);
+                using (var r = (HttpWebResponse)rq.GetResponse()) { }
+                mirrorSaidFail = false;
+            }
+            catch (Exception e)
+            {
+                if (!mirrorSaidFail) { mirrorSaidFail = true; Log("stream view state not sent: " + e.Message); }
+            }
+        }
     }
 
     static int Lo(IntPtr v) { return (short)((long)v & 0xFFFF); }
@@ -672,6 +748,7 @@ class DashForm : Form
     {
         base.OnResize(e);
         if (ctl != null) ctl.Bounds = ClientRectangle;
+        FillChanged();
     }
 
     // ------------------------------------------------------------ where it goes
@@ -1035,6 +1112,8 @@ class DashForm : Form
         {
             string msg = "";
             try { msg = e.TryGetWebMessageAsString() ?? ""; } catch { }
+            // first, and by its prefix: the state is page data, which must never be read as an order below
+            if (msg.StartsWith("mirror:", StringComparison.Ordinal)) { if (!Solo) Mirror(msg.Substring(7)); return; }
             if (msg.Contains("\"type\":\"lock\""))
             {
                 bool on = msg.Contains("\"on\":true");
@@ -1178,7 +1257,13 @@ class DashForm : Form
             pin.Checked = cfg.pinned;
             pin.Click += delegate { SetPin(!cfg.pinned); };
             menu.Items.Add(pin);
-            var reset = new ToolStripMenuItem("Reset the window (16:9, middle of the screen)");
+            if (WindowState == FormWindowState.Maximized)
+            {
+                var back = new ToolStripMenuItem("Back to its own size (stop filling the screen)");
+                back.Click += delegate { Unfill(); };
+                menu.Items.Add(back);
+            }
+            var reset =new ToolStripMenuItem("Reset the window (16:9, middle of the screen)");
             reset.Click += delegate { cfg.winW = 0; placed = false; PlaceWindow(); Remember(); };
             menu.Items.Add(reset);
         }
