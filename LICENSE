@@ -1,29 +1,46 @@
-Spooner Systems - licence
+Spooner Systems - licence and notices
 
 Copyright (c) 2026 CitizenSpooner. All rights reserved.
 
-Spooner Systems is an unofficial, fan-made tool for Star Citizen. It is free to
-use. This licence says what you may and may not do with it.
+Spooner Systems is an unofficial, free, fan-made companion app for Star
+Citizen. This file says what you may and may not do with it, what it does on
+your PC, and what it sends.
+
+By installing or using Spooner Systems you accept these terms. If you don't
+accept them, don't install or use it.
 
 
-1. WHAT BELONGS TO CLOUD IMPERIUM GAMES
+1. WHAT BELONGS TO CLOUD IMPERIUM
 
-Star Citizen and everything from it belongs to Cloud Imperium Games (CIG),
-not to CitizenSpooner. That includes the ship models, ship and manufacturer
-names, logos, game data and any other game content that Spooner Systems shows.
-Star Citizen(R), Roberts Space Industries(R) and Cloud Imperium(R) are
-trademarks of Cloud Imperium Rights LLC.
+Star Citizen(R), Squadron 42(R), SQ42(R), Roberts Space Industries(R), RSI(R)
+and Cloud Imperium(R) are trademarks of Cloud Imperium Rights LLC. Other
+trademarks belong to their owners.
 
-Spooner Systems is not made, endorsed or supported by Cloud Imperium Games,
-Roberts Space Industries or Corsair. Nothing in this licence gives you any
-rights to CIG's content. It covers only CitizenSpooner's own work: the app,
-its code and its design.
+All Star Citizen content that Spooner Systems shows or uses belongs to Cloud
+Imperium Rights LLC and Cloud Imperium Rights Ltd. ("CIG"): ship and vehicle
+models, names, logos, images, game text, place names, data and any other game
+content. CitizenSpooner claims no ownership of it, and nothing here gives you
+or anyone else any rights to it.
+
+The ship models that come with Spooner Systems are taken from Star Citizen's
+own game files and simplified for display. They are included only for free,
+non-commercial fan use, and will be removed if CIG asks. You may not extract,
+copy, share or sell them.
+
+Spooner Systems is not made, endorsed, sponsored or approved by Cloud Imperium
+Games, Roberts Space Industries, any other company in the Cloud Imperium
+group, or Corsair. CIG has no responsibility for it and gives no support for
+it: please don't contact CIG support about Spooner Systems.
+
+This licence covers only CitizenSpooner's own work: the app, its code, its
+design and its documentation.
 
 
 2. YOU MAY
 
-- download Spooner Systems from its official GitHub page and use it, for free,
-  on your own computers;
+- download Spooner Systems from its official GitHub page (or the official
+  website's download, which links there) and use it, for free, on your own
+  computers;
 - read the app's source (src/SpoonerSystems.cs) and build it yourself, to
   check what it does;
 - show it on your streams, in videos and in screenshots.
@@ -32,31 +49,109 @@ its code and its design.
 3. YOU MAY NOT
 
 - re-upload it, mirror it, or share its files or download link anywhere else;
-- sell it, charge for access to it, or bundle it with anything you sell;
+- sell it, charge for it in any way (downloads, access, installs, support or
+  "premium" features), or bundle it with anything you sell;
 - share changed copies of it, or present its code or design as your own;
-- use it in a way that breaks the terms of Star Citizen or of any other game
-  or service it works with.
+- remove or change any of these notices, or any CIG trademark or ownership
+  notice;
+- suggest that a copy of it is official, or connected to CIG.
 
 
-4. NO WARRANTY - USE AT YOUR OWN RISK
+4. FREE, AND NEVER FOR SALE
 
-Spooner Systems is provided "as is", without warranty of any kind. It is beta
-software and may have bugs. You use it at your own risk.
+Spooner Systems is free and not-for-profit, and will stay free. It has no
+advertising, no sponsors and no paid placements, and it doesn't sell or make
+money from anyone's data.
 
-When you ask it to, it changes your game's settings (USER.cfg) and keybinds,
-and it presses your keybinds in the game. It backs up the files it changes,
-but you are responsible for your game, your settings and your account.
+If anyone charged you for Spooner Systems, you were misled. The only official
+download is https://github.com/citizenspooner/SpoonerSystems-Beta (the
+website systems.citizenspooner.com links to it). Please report paid copies on
+that page's Issues.
+
+
+5. STAR CITIZEN'S RULES ARE YOURS TO FOLLOW
+
+Your use of Star Citizen is governed by CIG's Terms of Service, End User
+Licence Agreement and other policies. You alone are responsible for making
+sure your use of Spooner Systems follows them. CitizenSpooner doesn't promise
+that CIG allows it, now or later, and CIG may change its rules on third-party
+tools at any time.
+
+What Spooner Systems does with the game, so you can judge for yourself:
+- it reads files the game writes on your PC (such as Game.log, your settings
+  and your keybinds), and the telemetry the game sends on your own PC once
+  it's switched on in the game's USER.cfg;
+- when you press those buttons, and only then, it changes the game's USER.cfg
+  and your keybind file, and backs them up first;
+- when you tap one of its buttons, it presses that action's keybind in the
+  game, one key press per tap, and only while Star Citizen is the window in
+  front;
+- it never reads the game's memory or network traffic, and never talks to
+  CIG's servers.
+
+
+6. WHAT LEAVES YOUR PC
+
+Spooner Systems works on your own PC. It only sends something in these cases:
+- Parties (SOCIAL): while you are in a party, your player name, ship, hull,
+  shields, flight mode, speed, place, star system and game server go to the
+  party server (party.citizenspooner.com) for the others in that party.
+- Friends (SOCIAL > FRIENDS): while the app is open and you have a friend or
+  are in a party, the party server knows you are online, so your friends can
+  see it and invite you. It holds your name and a friend code made from the
+  app's own random ID. APPEAR OFFLINE hides you. Your friends list and ORG
+  marks stay on your PC.
+- Reports: only when you press SEND REPORT or SEND GAME CRASH (or say yes
+  after a crash), the app's logs and settings, or the game's crash files, go
+  to the developer, with your Windows username taken out, plus your player
+  name and anything you typed.
+- Updates: the app asks GitHub whether there's a new version, and downloads
+  it from GitHub when you press INSTALL.
+- The dash loads its 3D library from a public code host (jsDelivr).
+The party server keeps nothing on disk: parties and online status exist only
+while people are connected. Game logs can hold other players' names; if you
+share screenshots or files from Spooner Systems, what's in them is yours to
+look after.
+
+
+7. IT MAY BE WRONG, AND IT MAY STOP WORKING
+
+What Spooner Systems shows can be incomplete, late, out of date or wrong,
+including the ship models, which can differ from how ships look in the game.
+Don't rely on it for anything that matters. CIG controls the files and
+telemetry it reads and can change them at any time; a game patch may stop
+some or all of it working, and CitizenSpooner doesn't have to update it.
+
+
+8. NO WARRANTY - USE AT YOUR OWN RISK
+
+Spooner Systems is provided "as is" and "as available", without warranty of
+any kind. It is beta software and may have bugs. You use it at your own risk.
 
 To the fullest extent the law allows, CitizenSpooner is not responsible for
 any loss or damage that comes from using Spooner Systems, or from not being
-able to use it. That includes game crashes, lost progress or items, action
-taken against your game account, lost data, and problems with your computer.
+able to use it. That includes game crashes, lost progress, items, currency or
+pledges, any warning, suspension, ban or other action against your game
+account, lost data, and problems with your computer.
 
 Nothing in this licence limits any rights you have by law that cannot be
-limited.
+limited, or any liability that the law doesn't allow to be excluded.
 
 
-5. CHANGES AND ENDING
+9. CONTACT, AND REQUESTS FROM RIGHTS HOLDERS
 
-CitizenSpooner may change this licence for later versions. If you break it,
-your permission to use Spooner Systems ends, and you must delete your copy.
+Questions, bugs and reports of paid copies: the Issues page of
+https://github.com/citizenspooner/SpoonerSystems-Beta.
+
+If CIG or any other rights holder believes Spooner Systems uses its content
+wrongly, please say so there. CitizenSpooner will answer promptly and, where
+appropriate, remove the content or stop distributing the app.
+
+
+10. CHANGES AND ENDING
+
+These terms may change; the current version is always in this file in the
+app and on its GitHub page, and using a newer version means you accept its
+terms. Spooner Systems may be changed, paused or stopped at any time,
+including at CIG's request. If you break these terms, your permission to use
+Spooner Systems ends, and you must delete your copy.
