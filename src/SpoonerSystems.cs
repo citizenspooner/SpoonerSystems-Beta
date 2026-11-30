@@ -1,0 +1,1443 @@
+// Spooner Systems - the dashboard as a Windows app, for the Xeneon Edge.
+//
+// A borderless window that fills the 32:9 screen and shows the dashboard
+// (app\ - the same screen as before) through WebView2, the web engine built
+// into Windows 11. No browser: no tabs, no address bar, no sign-in, no sync,
+// no extensions. Its own data folder in %LOCALAPPDATA%\SpoonerSystems\app.
+//
+// It never takes the keyboard from Star Citizen. The window cannot be
+// activated (WS_EX_NOACTIVATE, WM_MOUSEACTIVATE / WM_POINTERACTIVATE answered
+// "no"), and - the part that matters - the web engine does not get a window
+// of its own on top: it draws into this one through DirectComposition, and
+// this window hands it every mouse move, click, wheel and touch. A first
+// version used the ordinary WebView2 control; its child window belongs to the
+// engine's process, and clicking it took focus away from the program in front
+// (tested 27 Nov with a stand-in window). It is left out of Alt+Tab. By default screen capture cannot see it either (OBS shows nothing
+// there), because it can show where you are; the tray menu turns that off.
+//
+// It starts the dashboard service (server\dash_server.py) if nothing is
+// answering on 127.0.0.1:7820, and stops it again on Quit.
+//
+// Cockpit lock: while the page is locked, the cursor is fenced off the
+// dashboard's screen (ClipCursor to the other screens), so the mouse cannot
+// drift onto it from the game. Only when nothing else is holding the cursor:
+// a game that confines the cursor itself is left alone, and the fence comes
+// back when it lets go. Touch still reaches the screen.
+//
+// Keybind buttons: a tap on a dash button can
+// press that action's keybind, the way a Stream Deck Hotkey or Game Glass
+// does. Guard rails: only the actions in Keys.Allowed; only when Star
+// Citizen is the window in front (so nothing ever types into anything else);
+// one key press per tap, never a sequence; at most one every 120 ms; every
+// press is written to data\app.log. The page says which keys (your binds,
+// from the service); this checks them.
+//
+// Window mode (data\window.json "mode": "window", 28 Nov, for testers without
+// an Edge): a floating window instead of a whole screen. Resize from any edge,
+// between 16:9 and 32:9 and from 960 x 540 to 2560 x 1080; move it by dragging
+// an empty part of the dash's top bar; pin keeps it on top; the cockpit lock
+// also stops it being moved or resized. No cursor fence in this mode. Its place
+// and size are remembered. "port" and "name" let a second copy run beside this
+// one (its own service, settings and web engine data).
+//
+// Tray icon: cockpit lock, which screen, hide from capture, reload, quit.
+// Build (the C# compiler that ships with Windows, C# 5), from the app folder:
+//   %WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe /target:winexe /platform:x64 /optimize+
+//     /reference:System.Web.Extensions.dll /reference:bin\Microsoft.Web.WebView2.Core.dll
+//     /out:bin\SpoonerSystems.exe src\SpoonerSystems.cs
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Net;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+
+static class Native
+{
+    [DllImport("user32.dll")] public static extern IntPtr SetProcessDpiAwarenessContext(IntPtr v);
+    [DllImport("shcore.dll")] public static extern int SetProcessDpiAwareness(int v);
+    [DllImport("user32.dll")] public static extern bool SetWindowDisplayAffinity(IntPtr h, uint a);
+    [DllImport("user32.dll")] public static extern IntPtr SetCursor(IntPtr c);
+    [DllImport("user32.dll", SetLastError = true)] public static extern uint SendInput(uint n, INPUT[] inputs, int size);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] public static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
+    [DllImport("user32.dll", EntryPoint = "ReleaseCapture")] public static extern bool ReleaseMouse();
+    [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("kernel32.dll")] public static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+    [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern bool QueryFullProcessImageName(IntPtr h, uint flags, System.Text.StringBuilder name, ref uint size);
+
+    [StructLayout(LayoutKind.Sequential)] public struct MOUSEINPUT { public int dx, dy; public uint mouseData, dwFlags, time; public IntPtr dwExtraInfo; }
+    [StructLayout(LayoutKind.Sequential)] public struct KEYBDINPUT { public ushort wVk, wScan; public uint dwFlags, time; public IntPtr dwExtraInfo; }
+    [StructLayout(LayoutKind.Explicit)] public struct INPUTUNION { [FieldOffset(0)] public MOUSEINPUT mi; [FieldOffset(0)] public KEYBDINPUT ki; }
+    [StructLayout(LayoutKind.Sequential)] public struct INPUT { public uint type; public INPUTUNION u; }
+    [DllImport("user32.dll")] public static extern bool ClipCursor(ref RECT r);
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll", EntryPoint = "ClipCursor")] public static extern bool ReleaseCursor(IntPtr none);
+    [DllImport("user32.dll")] public static extern bool GetClipCursor(out RECT r);
+    [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
+    [DllImport("user32.dll")] public static extern bool TrackMouseEvent(ref TRACKMOUSEEVENT t);
+    [DllImport("user32.dll")] public static extern bool GetPointerType(uint id, out uint type);
+    [DllImport("user32.dll")] public static extern bool GetPointerTouchInfo(uint id, out POINTER_TOUCH_INFO info);
+    [DllImport("user32.dll")] public static extern bool GetPointerDeviceRects(IntPtr device, out RECT pointerDevice, out RECT display);
+    [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr h, ref POINT p);
+    [DllImport("dcomp.dll")] public static extern int DCompositionCreateDevice2(IntPtr renderingDevice, [In] ref Guid iid,
+        [MarshalAs(UnmanagedType.IUnknown)] out object device);
+
+    [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)] public struct TRACKMOUSEEVENT { public uint cbSize, dwFlags; public IntPtr hwnd; public uint dwHoverTime; }
+    [StructLayout(LayoutKind.Sequential)]
+    public struct POINTER_INFO
+    {
+        public uint pointerType, pointerId, frameId, pointerFlags;
+        public IntPtr sourceDevice, hwndTarget;
+        public POINT ptPixelLocation, ptHimetricLocation, ptPixelLocationRaw, ptHimetricLocationRaw;
+        public uint dwTime, historyCount;
+        public int InputData;
+        public uint dwKeyStates;
+        public ulong PerformanceCount;
+        public int ButtonChangeType;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    public struct POINTER_TOUCH_INFO
+    {
+        public POINTER_INFO pointerInfo;
+        public uint touchFlags, touchMask;
+        public RECT rcContact, rcContactRaw;
+        public uint orientation, pressure;
+    }
+}
+
+static class Keys
+{
+    // the only actions the dash may press
+    public static readonly HashSet<string> Allowed = new HashSet<string> {
+        "v_power_toggle", "v_power_toggle_thrusters", "v_power_toggle_shields", "v_power_toggle_weapons",
+        "v_engineering_assignment_weapons_increase", "v_engineering_assignment_weapons_decrease",
+        "v_engineering_assignment_engine_increase", "v_engineering_assignment_engine_decrease",
+        "v_engineering_assignment_shields_increase", "v_engineering_assignment_shields_decrease",
+        "v_engineering_assignment_reset",
+        "v_toggle_landing_system", "v_vtol_toggle", "v_ifcs_vector_decoupling_toggle", "v_lights", "v_flightready",
+        "v_weapon_countermeasure_decoy_launch", "v_weapon_countermeasure_noise_launch" };
+
+    // Star Citizen's key names -> keyboard scan codes (set 1). 0x100 = extended key.
+    static readonly Dictionary<string, int> Scan = Build();
+    static Dictionary<string, int> Build()
+    {
+        var d = new Dictionary<string, int>();
+        string row1 = "qwertyuiop", row2 = "asdfghjkl", row3 = "zxcvbnm";
+        for (int i = 0; i < row1.Length; i++) d[row1[i].ToString()] = 0x10 + i;
+        for (int i = 0; i < row2.Length; i++) d[row2[i].ToString()] = 0x1E + i;
+        for (int i = 0; i < row3.Length; i++) d[row3[i].ToString()] = 0x2C + i;
+        for (int i = 1; i <= 9; i++) d[i.ToString()] = 0x01 + i;
+        d["0"] = 0x0B;
+        for (int i = 1; i <= 10; i++) d["f" + i] = 0x3A + i;
+        d["f11"] = 0x57; d["f12"] = 0x58;
+        d["escape"] = 0x01; d["minus"] = 0x0C; d["equals"] = 0x0D; d["backspace"] = 0x0E; d["tab"] = 0x0F;
+        d["lbracket"] = 0x1A; d["rbracket"] = 0x1B; d["enter"] = 0x1C; d["semicolon"] = 0x27; d["apostrophe"] = 0x28;
+        d["grave"] = 0x29; d["backslash"] = 0x2B; d["comma"] = 0x33; d["period"] = 0x34; d["slash"] = 0x35;
+        d["space"] = 0x39; d["capslock"] = 0x3A;
+        d["lctrl"] = 0x1D; d["lshift"] = 0x2A; d["rshift"] = 0x36; d["lalt"] = 0x38;
+        d["rctrl"] = 0x11D; d["ralt"] = 0x138;
+        d["np_0"] = 0x52; d["np_1"] = 0x4F; d["np_2"] = 0x50; d["np_3"] = 0x51; d["np_4"] = 0x4B; d["np_5"] = 0x4C;
+        d["np_6"] = 0x4D; d["np_7"] = 0x47; d["np_8"] = 0x48; d["np_9"] = 0x49; d["np_period"] = 0x53;
+        d["np_add"] = 0x4E; d["np_subtract"] = 0x4A; d["np_multiply"] = 0x37; d["np_divide"] = 0x135; d["np_enter"] = 0x11C;
+        d["home"] = 0x147; d["up"] = 0x148; d["pgup"] = 0x149; d["left"] = 0x14B; d["right"] = 0x14D;
+        d["end"] = 0x14F; d["down"] = 0x150; d["pgdn"] = 0x151; d["insert"] = 0x152; d["delete"] = 0x153;
+        return d;
+    }
+
+    static readonly object gate = new object();
+    static int lastPress = 0;
+
+    // "lalt+f5" -> scan codes, modifiers first. null if anything is unknown.
+    public static List<int> Parse(string keys)
+    {
+        if (string.IsNullOrEmpty(keys)) return null;
+        var list = new List<int>();
+        foreach (string part in keys.ToLowerInvariant().Split('+'))
+        {
+            int sc;
+            if (!Scan.TryGetValue(part.Trim(), out sc)) return null;
+            list.Add(sc);
+        }
+        return list.Count >= 1 && list.Count <= 3 ? list : null;
+    }
+
+    // which game is in front: "LIVE", "PTU" ... or null if it is not Star Citizen
+    public static string GameInFront()
+    {
+        IntPtr h = Native.GetForegroundWindow();
+        uint pid;
+        Native.GetWindowThreadProcessId(h, out pid);
+        IntPtr ph = Native.OpenProcess(0x1000, false, pid);          // PROCESS_QUERY_LIMITED_INFORMATION
+        if (ph == IntPtr.Zero) return null;
+        try
+        {
+            var sb = new System.Text.StringBuilder(1024);
+            uint n = (uint)sb.Capacity;
+            if (!Native.QueryFullProcessImageName(ph, 0, sb, ref n)) return null;
+            string path = sb.ToString();
+            if (!string.Equals(Path.GetFileName(path), "StarCitizen.exe", StringComparison.OrdinalIgnoreCase)) return null;
+            // ...\StarCitizen\LIVE\Bin64\StarCitizen.exe -> LIVE
+            string bin = Path.GetDirectoryName(path);
+            return Path.GetFileName(Path.GetDirectoryName(bin)).ToUpperInvariant();
+        }
+        finally { Native.CloseHandle(ph); }
+    }
+
+    // Press and release, with modifiers held around the key. Blocks for holdMs.
+    public static bool Press(List<int> codes, int holdMs)
+    {
+        lock (gate)
+        {
+            int now = Environment.TickCount;
+            if (unchecked(now - lastPress) < 120) return false;
+            lastPress = now;
+            var down = new List<Native.INPUT>();
+            var up = new List<Native.INPUT>();
+            foreach (int sc in codes) down.Add(Key(sc, false));
+            for (int i = codes.Count - 1; i >= 0; i--) up.Add(Key(codes[i], true));
+            int size = Marshal.SizeOf(typeof(Native.INPUT));
+            // modifiers a moment before the key, as a hand would
+            for (int i = 0; i < down.Count; i++)
+            {
+                if (Native.SendInput(1, new[] { down[i] }, size) != 1) return false;
+                if (i < down.Count - 1) Thread.Sleep(25);
+            }
+            Thread.Sleep(Math.Max(30, Math.Min(holdMs, 600)));
+            for (int i = 0; i < up.Count; i++)
+            {
+                Native.SendInput(1, new[] { up[i] }, size);
+                if (i < up.Count - 1) Thread.Sleep(15);
+            }
+            return true;
+        }
+    }
+
+    static Native.INPUT Key(int sc, bool release)
+    {
+        var inp = new Native.INPUT();
+        inp.type = 1;                                                  // INPUT_KEYBOARD
+        inp.u.ki.wScan = (ushort)(sc & 0xFF);
+        inp.u.ki.dwFlags = 0x0008 | (release ? 0x0002u : 0) | ((sc & 0x100) != 0 ? 0x0001u : 0);   // SCANCODE, KEYUP, EXTENDED
+        return inp;
+    }
+}
+
+// DirectComposition, just the parts needed to give the web engine a surface
+// in this window. Interface IDs checked against dcomp.dll itself (27 Nov).
+[ComImport, Guid("C37EA93A-E7AA-450D-B16F-9746CB0407F3"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IDCompositionDevice
+{
+    void Commit();
+    void WaitForCommitCompletion();
+    void GetFrameStatistics(IntPtr statistics);
+    IDCompositionTarget CreateTargetForHwnd(IntPtr hwnd, [MarshalAs(UnmanagedType.Bool)] bool topmost);
+    [return: MarshalAs(UnmanagedType.IUnknown)] object CreateVisual();
+}
+
+[ComImport, Guid("EACDD04C-117E-4E17-88F4-D1B12B0E3D89"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IDCompositionTarget
+{
+    void SetRoot([MarshalAs(UnmanagedType.IUnknown)] object visual);
+}
+
+static class Program
+{
+    [STAThread]
+    static void Main()
+    {
+        // real pixels on every screen, so the window lands exactly on the Edge
+        try { Native.SetProcessDpiAwarenessContext(new IntPtr(-4)); }
+        catch { try { Native.SetProcessDpiAwareness(2); } catch { } }
+        bool first;
+        string me = Path.GetDirectoryName(Path.GetDirectoryName(Application.ExecutablePath)) ?? "";
+        var one = new Mutex(true, "SpoonerSystems_" + me.Replace('\\', '_').Replace(':', '_').Replace(' ', '_'), out first);
+        if (!first) return;
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+        // never leave the cursor fenced in, however the app ends
+        Application.ApplicationExit += delegate { DashForm.FreeCursor(); };
+        // a crash leaves a file behind (data\crash-*.txt) for testers to send (29 Nov)
+        AppDomain.CurrentDomain.UnhandledException += delegate (object s, UnhandledExceptionEventArgs e) { Crash("the app stopped", e.ExceptionObject); DashForm.FreeCursor(); };
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += delegate (object s, ThreadExceptionEventArgs e) { Crash("an error the app carried on from", e.Exception); };
+        Application.Run(new DashForm());
+        GC.KeepAlive(one);
+    }
+
+    // what went wrong, the version, Windows and the screens: one file per crash, a line in app.log
+    public static void Crash(string what, object ex)
+    {
+        try
+        {
+            string root = Path.GetDirectoryName(Path.GetDirectoryName(Application.ExecutablePath)) ?? "";
+            string data = Path.Combine(root, "data");
+            Directory.CreateDirectory(data);
+            string ver = "dev";
+            try { ver = File.ReadAllText(Path.Combine(root, "VERSION")).Trim(); } catch { }
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("Spooner Systems " + ver + " - " + what + " - " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            sb.AppendLine("Windows " + Environment.OSVersion.VersionString + (Environment.Is64BitOperatingSystem ? " 64-bit" : ""));
+            try { foreach (var sc in Screen.AllScreens) sb.AppendLine("screen " + sc.DeviceName + " " + sc.Bounds + (sc.Primary ? " primary" : "")); } catch { }
+            sb.AppendLine();
+            sb.AppendLine(ex == null ? "(no details)" : ex.ToString());
+            string name = "crash-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".txt";
+            File.WriteAllText(Path.Combine(data, name), sb.ToString());
+            string first = ex == null ? "" : ex.ToString().Split('\n')[0].Trim();
+            File.AppendAllText(Path.Combine(data, "app.log"), DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss  ") + "CRASH: " + what + ": " + first + " (see " + name + ")\r\n");
+        }
+        catch { }
+    }
+}
+
+class Settings
+{
+    public string monitor = "";            // \\.\DISPLAY5; empty = the 32:9 one
+    public bool hideFromCapture = true;
+    public string python = "";             // pythonw.exe; empty = found on PATH
+    public bool devTools = false;
+    public int port = 7820;                // the service's port; a second copy uses another
+    public string name = "Spooner Systems";
+    public string mode = "edge";           // "edge": fills a screen; "window": a floating window
+    public int winX = 0, winY = 0, winW = 0, winH = 0;   // window mode: where it was left (0 = not yet)
+    public bool pinned = false;            // window mode: kept on top
+    public string bind = "";               // the service's address: "127.0.0.1" keeps it to this PC; empty = its own default
+}
+
+class DashForm : Form
+{
+    const int WS_EX_NOACTIVATE = 0x08000000, WS_EX_TOOLWINDOW = 0x00000080;
+    const int WM_MOUSEACTIVATE = 0x0021, MA_NOACTIVATE = 3;
+    const int WM_POINTERACTIVATE = 0x024B, PA_NOACTIVATE = 3;
+    const int WM_DISPLAYCHANGE = 0x007E, WM_DPICHANGED = 0x02E0;
+    static string URL = "http://127.0.0.1:7820/";
+    const int MIN_W = 960, MIN_H = 540, MAX_W = 2560, MAX_H = 1080;
+    const double A_MIN = 16.0 / 9, A_MAX = 32.0 / 9;
+    bool windowed;                           // decided once at start: "window", or "auto" with no 32:9 screen
+    bool Windowed { get { return windowed; } }
+    static bool HasWideScreen()
+    {
+        foreach (var s in Screen.AllScreens)
+        {
+            double r = s.Bounds.Height > 0 ? (double)s.Bounds.Width / s.Bounds.Height : 0;
+            if (r >= 3.3 && r <= 3.8) return true;
+        }
+        return false;
+    }
+
+    readonly string root, data, settingsPath, logPath;
+    Settings cfg = new Settings();
+    CoreWebView2Environment env;
+    CoreWebView2Controller ctl;               // the composition controller, or a plain one if that failed
+    CoreWebView2CompositionController comp;
+    CoreWebView2 core;
+    IDCompositionDevice dcomp; IDCompositionTarget dtarget; object dvisual;
+    bool tracking;
+    bool locked;                              // the page says the cockpit is locked
+    bool fenced; Native.RECT fence;           // our ClipCursor is in force
+    System.Windows.Forms.Timer lockTimer;
+    NotifyIcon tray;
+    Process server;
+    System.Windows.Forms.Timer keeper;
+
+    // One tab in its own window: the same window class, showing ?solo=<tab>
+    // with no tab bar. The main window opens them (right-click a tab), shares its web engine
+    // with them, and tells its page which tabs are out, so they leave its bar until closed.
+    readonly string solo = "";
+    readonly DashForm owner;
+    readonly Dictionary<string, DashForm> pops = new Dictionary<string, DashForm>();
+    bool closingSolo;                          // closed by the person (not by the app quitting)
+    bool Solo { get { return solo.Length > 0; } }
+    static readonly string[] TABS = { "suit", "flight", "ground", "mfd", "fleet" };
+
+    public DashForm() : this("", null, null) { }
+
+    public DashForm(string soloTab, DashForm main, CoreWebView2Environment sharedEnv)
+    {
+        solo = soloTab ?? "";
+        owner = main;
+        env = sharedEnv;
+        root = Path.GetDirectoryName(Path.GetDirectoryName(Application.ExecutablePath));   // bin\ -> app folder
+        data = Path.Combine(root, "data");
+        Directory.CreateDirectory(data);
+        settingsPath = Path.Combine(data, "window.json");
+        logPath = Path.Combine(data, "app.log");
+        LoadSettings();
+        if (Solo) LoadPop();
+        // the setup, for crash reports: version, mode and every screen
+        try
+        {
+            string ver = "dev";
+            try { ver = File.ReadAllText(Path.Combine(root, "VERSION")).Trim(); } catch { }
+            var scr = new List<string>();
+            foreach (var sc in Screen.AllScreens) scr.Add(sc.DeviceName.Replace(@"\\.\", "") + " " + sc.Bounds.Width + "x" + sc.Bounds.Height + "@" + sc.Bounds.X + "," + sc.Bounds.Y + (sc.Primary ? " primary" : ""));
+            Log("version " + ver + ", mode " + cfg.mode + ", Windows " + Environment.OSVersion.Version + ", screens: " + string.Join(" | ", scr.ToArray()));
+        }
+        catch { }
+        URL = "http://127.0.0.1:" + cfg.port + "/";
+        windowed = Solo || cfg.mode == "window" || (cfg.mode == "auto" && !HasWideScreen());
+
+        Text = Solo ? cfg.name + " - " + TabName(solo) : cfg.name;
+        if (Windowed)
+        {
+            MinimumSize = Solo ? new Size(SOLO_MIN_W, SOLO_MIN_H) : new Size(MIN_W, MIN_H);
+            TopMost = cfg.pinned;
+        }
+        FormBorderStyle = FormBorderStyle.None;
+        StartPosition = FormStartPosition.Manual;
+        ShowInTaskbar = Windowed;
+        BackColor = Color.FromArgb(4, 8, 13);
+        try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+        Place();
+
+        if (!Solo) BuildTray();
+        keeper = new System.Windows.Forms.Timer();
+        keeper.Interval = 3000;
+        keeper.Tick += delegate { Place(); };
+        keeper.Start();
+        lockTimer = new System.Windows.Forms.Timer();
+        lockTimer.Interval = 200;
+        lockTimer.Tick += delegate { Fence(); Home(); };
+        lockTimer.Start();
+        Load += async delegate { await Start(); };
+    }
+
+    // ------------------------------------------------------------ never take focus
+    protected override bool ShowWithoutActivation { get { return true; } }
+
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var cp = base.CreateParams;
+            cp.ExStyle |= Windowed ? WS_EX_NOACTIVATE | 0x00040000 : WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW;   // window: WS_EX_APPWINDOW
+            // a floating window can be minimised and filled from the taskbar. No WS_SYSMENU: with one,
+            // Windows checks its Size item, which a borderless window has switched off, and refuses to
+            // resize from the edges. Close from the taskbar is handled in WndProc instead.
+            if (Windowed) cp.Style |= 0x00020000 | 0x00010000;   // WS_MINIMIZEBOX | WS_MAXIMIZEBOX
+            return cp;
+        }
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (Windowed)
+        {
+            if (m.Msg == 0x0084 && !locked)                                 // WM_NCHITTEST: the edges resize
+            {
+                Point c = PointToClient(new Point(Lo(m.LParam), Hi(m.LParam)));
+                int e = 8, w = ClientSize.Width, h = ClientSize.Height;
+                bool l = c.X < e, r = c.X >= w - e, t = c.Y < e, b = c.Y >= h - e;
+                int hit = t && l ? 13 : t && r ? 14 : b && l ? 16 : b && r ? 17 : l ? 10 : r ? 11 : t ? 12 : b ? 15 : 0;
+                if (hit != 0) { m.Result = new IntPtr(hit); return; }
+            }
+            if (m.Msg == 0x0214) { Sizing(m); m.Result = new IntPtr(1); return; }   // WM_SIZING: keep the shape
+            // the taskbar's Close window and Alt+F4 (WM_SYSCOMMAND SC_CLOSE): a proper Quit
+            if (m.Msg == 0x0112 && ((long)m.WParam & 0xFFF0) == 0xF060) { BeginInvoke((Action)(Solo ? (Action)CloseSolo : Quit)); m.Result = IntPtr.Zero; return; }
+            if (m.Msg == 0x0024)                                                   // WM_GETMINMAXINFO: filled = the whole screen
+            {
+                base.WndProc(ref m);
+                var s = Screen.FromHandle(Handle);
+                var mm = (MINMAXINFO)Marshal.PtrToStructure(m.LParam, typeof(MINMAXINFO));
+                mm.ptMaxPosition.X = s.WorkingArea.Left - s.Bounds.Left; mm.ptMaxPosition.Y = s.WorkingArea.Top - s.Bounds.Top;
+                mm.ptMaxSize.X = s.WorkingArea.Width; mm.ptMaxSize.Y = s.WorkingArea.Height;
+                mm.ptMaxTrackSize.X = Math.Max(MAX_W, s.WorkingArea.Width); mm.ptMaxTrackSize.Y = Math.Max(MAX_H, s.WorkingArea.Height);
+                Marshal.StructureToPtr(mm, m.LParam, false);
+                return;
+            }
+            if (m.Msg == 0x0232) { Remember(); }                                    // WM_EXITSIZEMOVE
+        }
+        if (m.Msg == WM_MOUSEACTIVATE) { m.Result = new IntPtr(MA_NOACTIVATE); return; }
+        if (m.Msg == WM_POINTERACTIVATE) { m.Result = new IntPtr(PA_NOACTIVATE); return; }
+        if (comp != null)
+        {
+            if (m.Msg == 0x0020 && ((long)m.LParam & 0xFFFF) == 1)            // WM_SETCURSOR over the page
+            {
+                Native.SetCursor(comp.Cursor); m.Result = new IntPtr(1); return;
+            }
+            if ((m.Msg >= 0x0200 && m.Msg <= 0x020E) || m.Msg == 0x02A3)     // mouse, and WM_MOUSELEAVE
+            {
+                ForwardMouse(m); m.Result = IntPtr.Zero; return;
+            }
+            if (m.Msg >= 0x0245 && m.Msg <= 0x024A && ForwardPointer(m)) { m.Result = IntPtr.Zero; return; }
+        }
+        base.WndProc(ref m);
+        if (m.Msg == WM_DISPLAYCHANGE || m.Msg == WM_DPICHANGED) Place();
+    }
+
+    // while dragging an edge: between 16:9 and 32:9, and inside the size limits
+    const int SOLO_MIN_W = 640, SOLO_MIN_H = 400;
+    void Sizing(Message m)
+    {
+        var r = (Native.RECT)Marshal.PtrToStructure(m.LParam, typeof(Native.RECT));
+        int edge = (int)m.WParam;
+        if (Solo)                                       // a solo window: any shape, not too small
+        {
+            if (r.Right - r.Left < SOLO_MIN_W) { if (edge == 1 || edge == 4 || edge == 7) r.Left = r.Right - SOLO_MIN_W; else r.Right = r.Left + SOLO_MIN_W; }
+            if (r.Bottom - r.Top < SOLO_MIN_H) { if (edge == 3 || edge == 4 || edge == 5) r.Top = r.Bottom - SOLO_MIN_H; else r.Bottom = r.Top + SOLO_MIN_H; }
+            Marshal.StructureToPtr(r, m.LParam, false);
+            return;
+        }
+        double w = r.Right - r.Left, h = r.Bottom - r.Top;
+        if (edge == 3 || edge == 6)                     // top or bottom: the height leads
+        {
+            h = Clamp(h, MIN_H, MAX_H);
+            w = Clamp(Clamp(w, h * A_MIN, h * A_MAX), MIN_W, MAX_W);
+            h = Clamp(h, w / A_MAX, w / A_MIN);
+        }
+        else                                            // sides and corners: the width leads
+        {
+            w = Clamp(w, MIN_W, MAX_W);
+            h = Clamp(Clamp(h, w / A_MAX, w / A_MIN), MIN_H, MAX_H);
+            w = Clamp(w, h * A_MIN, h * A_MAX);
+        }
+        int iw = (int)Math.Round(w), ih = (int)Math.Round(h);
+        if (edge == 1 || edge == 4 || edge == 7) r.Left = r.Right - iw; else r.Right = r.Left + iw;
+        if (edge == 3 || edge == 4 || edge == 5) r.Top = r.Bottom - ih; else r.Bottom = r.Top + ih;
+        Marshal.StructureToPtr(r, m.LParam, false);
+    }
+
+    static double Clamp(double v, double lo, double hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+    void Remember()
+    {
+        if (!Windowed || WindowState != FormWindowState.Normal) return;
+        cfg.winX = Left; cfg.winY = Top; cfg.winW = Width; cfg.winH = Height;
+        SaveSettings();
+    }
+
+    [StructLayout(LayoutKind.Sequential)] struct MINMAXINFO { public Native.POINT ptReserved, ptMaxSize, ptMaxPosition, ptMinTrackSize, ptMaxTrackSize; }
+
+    // double-click on the top bar: fill the screen it's on, or back to its own size
+    void ToggleFill()
+    {
+        if (!Windowed || locked) return;
+        WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
+        Log(WindowState == FormWindowState.Maximized ? "window fills its screen" : "window back to its own size");
+    }
+
+    // the page asks to move the window: an empty part of its top bar was pressed
+    void BeginMove()
+    {
+        if (!Windowed || locked) return;
+        // dragging a filled window: back to its own size first, under the cursor, as
+        // other apps do (moved while still "maximised", it couldn't be resized)
+        // Only once the mouse really moves: a press that's only a click may be the
+        // first of a double-click that puts it back (a restore on every press
+        // turned that double-click into fill again, and left it stuck filled).
+        if (WindowState == FormWindowState.Maximized)
+        {
+            Native.POINT c0; Native.GetCursorPos(out c0);
+            var t = new System.Windows.Forms.Timer { Interval = 15 };
+            t.Tick += delegate
+            {
+                if ((Control.MouseButtons & MouseButtons.Left) == 0) { t.Stop(); t.Dispose(); return; }   // just a click
+                Native.POINT c; Native.GetCursorPos(out c);
+                if (Math.Abs(c.X - c0.X) + Math.Abs(c.Y - c0.Y) < 8) return;
+                t.Stop(); t.Dispose();
+                double fx = Width > 0 ? (double)(c0.X - Left) / Width : 0.5;
+                WindowState = FormWindowState.Normal;
+                Location = new Point(c.X - (int)(Width * fx), c.Y - 20);
+                Capture = false;
+                Native.ReleaseMouse();
+                Native.SendMessage(Handle, 0x00A1, new IntPtr(2), IntPtr.Zero);   // and on with the move
+            };
+            t.Start();
+            return;
+        }
+        Capture = false;
+        Native.ReleaseMouse();
+        Native.SendMessage(Handle, 0x00A1, new IntPtr(2), IntPtr.Zero);   // WM_NCLBUTTONDOWN on the caption
+    }
+
+    void SetPin(bool on)
+    {
+        cfg.pinned = on; TopMost = on; SaveSettings();
+        Log(on ? "window kept on top" : "window no longer kept on top");
+        TellHost();
+    }
+
+    // the page's top bar shows pin and window controls only in window mode
+    void TellHost()
+    {
+        if (core == null) return;
+        string mode = Windowed ? "window" : "edge";
+        try { core.PostWebMessageAsString("{\"type\":\"host\",\"mode\":\"" + mode + "\",\"pinned\":" + (cfg.pinned ? "true" : "false") + "}"); } catch { }
+    }
+
+    static int Lo(IntPtr v) { return (short)((long)v & 0xFFFF); }
+    static int Hi(IntPtr v) { return (short)(((long)v >> 16) & 0xFFFF); }
+
+    void ForwardMouse(Message m)
+    {
+        var kind = (CoreWebView2MouseEventKind)m.Msg;
+        var keys = (CoreWebView2MouseEventVirtualKeys)((long)m.WParam & 0xFFFF);
+        uint data = 0;
+        Point p;
+        if (m.Msg == 0x020A || m.Msg == 0x020E)                     // wheels come in screen coordinates
+        {
+            data = unchecked((uint)Hi(m.WParam));
+            p = PointToClient(new Point(Lo(m.LParam), Hi(m.LParam)));
+        }
+        else if (m.Msg == 0x02A3) { p = Point.Empty; tracking = false; }
+        else
+        {
+            if (m.Msg >= 0x020B && m.Msg <= 0x020D) data = (uint)Hi(m.WParam);   // which X button
+            p = new Point(Lo(m.LParam), Hi(m.LParam));
+        }
+        if (m.Msg == 0x0200 && !tracking)
+        {
+            var t = new Native.TRACKMOUSEEVENT();
+            t.cbSize = (uint)Marshal.SizeOf(t); t.dwFlags = 0x2; t.hwnd = Handle;   // TME_LEAVE
+            tracking = Native.TrackMouseEvent(ref t);
+        }
+        if (m.Msg == 0x0201 || m.Msg == 0x0204 || m.Msg == 0x0207) Capture = true;     // keep a drag going off the edge
+        if (m.Msg == 0x0202 || m.Msg == 0x0205 || m.Msg == 0x0208) Capture = false;
+        try { comp.SendMouseInput(kind, keys, data, p); } catch { }
+    }
+
+    // Touch goes to the page as touch, so it can tell a finger from the
+    // mouse - the cockpit lock depends on that.
+    bool ForwardPointer(Message m)
+    {
+        uint id = (uint)((long)m.WParam & 0xFFFF), type;
+        if (!Native.GetPointerType(id, out type) || type != 2) return false;        // PT_TOUCH only
+        // a touch while flying: Windows moves its pointer to the finger, off the
+        // game's screen, and Star Citizen drops into its free cursor (as if F were
+        // pressed). When the finger lifts, the pointer and the game's mouse lock
+        // go back where they were.
+        if (m.Msg == 0x0246) { touching = true; touchInGame = haveHome && Keys.GameInFront() != null; }        // WM_POINTERDOWN
+        else if (m.Msg == 0x0247)                                                                              // WM_POINTERUP
+        {
+            touching = false;
+            if (touchInGame) { touchInGame = false; GiveBackSoon(); }
+        }
+        Native.POINTER_TOUCH_INFO ti;
+        if (!Native.GetPointerTouchInfo(id, out ti)) return false;
+        var pi = ti.pointerInfo;
+        var info = env.CreateCoreWebView2PointerInfo();
+        info.PointerKind = pi.pointerType;
+        info.PointerId = pi.pointerId;
+        info.FrameId = pi.frameId;
+        info.PointerFlags = pi.pointerFlags;
+        Native.RECT dev, disp;
+        if (Native.GetPointerDeviceRects(pi.sourceDevice, out dev, out disp))
+        {
+            info.PointerDeviceRect = Rectangle.FromLTRB(dev.Left, dev.Top, dev.Right, dev.Bottom);
+            info.DisplayRect = Rectangle.FromLTRB(disp.Left, disp.Top, disp.Right, disp.Bottom);
+        }
+        info.PixelLocation = Client(pi.ptPixelLocation);
+        info.HimetricLocation = new Point(pi.ptHimetricLocation.X, pi.ptHimetricLocation.Y);
+        info.PixelLocationRaw = Client(pi.ptPixelLocationRaw);
+        info.HimetricLocationRaw = new Point(pi.ptHimetricLocationRaw.X, pi.ptHimetricLocationRaw.Y);
+        info.Time = pi.dwTime;
+        info.HistoryCount = pi.historyCount;
+        info.InputData = pi.InputData;
+        info.KeyStates = pi.dwKeyStates;
+        info.PerformanceCount = pi.PerformanceCount;
+        info.ButtonChangeKind = pi.ButtonChangeType;
+        info.TouchFlags = ti.touchFlags;
+        info.TouchMask = ti.touchMask;
+        info.TouchContact = ClientRect(ti.rcContact);
+        info.TouchContactRaw = ClientRect(ti.rcContactRaw);
+        info.TouchOrientation = ti.orientation;
+        info.TouchPressure = ti.pressure;
+        try { comp.SendPointerInput((CoreWebView2PointerEventKind)m.Msg, info); } catch { return false; }
+        return true;
+    }
+
+    Point Client(Native.POINT p) { Native.ScreenToClient(Handle, ref p); return new Point(p.X, p.Y); }
+    Rectangle ClientRect(Native.RECT r)
+    {
+        var a = new Native.POINT(); a.X = r.Left; a.Y = r.Top;
+        var b = new Native.POINT(); b.X = r.Right; b.Y = r.Bottom;
+        Point pa = Client(a), pb = Client(b);
+        return Rectangle.FromLTRB(pa.X, pa.Y, pb.X, pb.Y);
+    }
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        if (ctl != null) ctl.Bounds = ClientRectangle;
+    }
+
+    // ------------------------------------------------------------ where it goes
+    Screen Target()
+    {
+        Screen[] all = Screen.AllScreens;
+        if (cfg.monitor.Length > 0)
+            foreach (var s in all) if (string.Equals(s.DeviceName, cfg.monitor, StringComparison.OrdinalIgnoreCase)) return s;
+        foreach (var s in all)
+        {
+            double r = s.Bounds.Height > 0 ? (double)s.Bounds.Width / s.Bounds.Height : 0;
+            if (r >= 3.3 && r <= 3.8) return s;
+        }
+        return Screen.PrimaryScreen;
+    }
+
+    bool placed;
+    void Place()
+    {
+        if (Windowed) { PlaceWindow(); return; }
+        Rectangle b = Target().Bounds;
+        if (Bounds != b) Bounds = b;
+    }
+
+    // window mode: where it was left, or 16:9 in the middle of the main screen;
+    // brought back if no screen shows it any more
+    void PlaceWindow()
+    {
+        Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+        if (!placed && Solo && !(cfg.winW > 0 && cfg.winH > 0))
+        {
+            placed = true;
+            int w = Math.Min(1280, wa.Width - 80), h = Math.Min(720, wa.Height - 80), n = Array.IndexOf(TABS, solo);
+            Bounds = new Rectangle(wa.Left + (wa.Width - w) / 2 + 30 * n, wa.Top + (wa.Height - h) / 2 + 30 * n, w, h);
+            Remember();
+        }
+        if (!placed)
+        {
+            placed = true;
+            if (cfg.winW > 0 && cfg.winH > 0) Bounds = new Rectangle(cfg.winX, cfg.winY, cfg.winW, cfg.winH);
+            else
+            {
+                Screen other = null;
+                foreach (var s in Screen.AllScreens)
+                    if (!s.Primary && (other == null || s.WorkingArea.Width * s.WorkingArea.Height > other.WorkingArea.Width * other.WorkingArea.Height)) other = s;
+                Rectangle a = other != null ? other.WorkingArea : wa;
+                double w = Math.Min(a.Width * 0.95, Math.Min(MAX_H, Math.Max(MIN_H, a.Height * 0.8)) * A_MIN);
+                double h = w / A_MIN;
+                Bounds = new Rectangle(a.Left + (a.Width - (int)w) / 2, a.Top + (a.Height - (int)h) / 2, (int)w, (int)h);
+                if (other == null && !cfg.pinned) { cfg.pinned = true; TopMost = true; }    // one screen: over the game
+                Remember();
+            }
+        }
+        bool seen = false;
+        foreach (var s in Screen.AllScreens)
+        {
+            var i = Rectangle.Intersect(s.WorkingArea, Bounds);
+            if (i.Width >= 120 && i.Height >= 60) { seen = true; break; }
+        }
+        if (!seen) Location = new Point(wa.Left + Math.Max(0, (wa.Width - Width) / 2), wa.Top + Math.Max(0, (wa.Height - Height) / 2));
+    }
+
+    void ApplyCapture()
+    {
+        // 0x11 = WDA_EXCLUDEFROMCAPTURE: OBS and screenshots see nothing there
+        Native.SetWindowDisplayAffinity(Handle, cfg.hideFromCapture ? 0x11u : 0u);
+    }
+
+    // ------------------------------------------------------------ the game's pointer, after a touch
+    bool touching, touchInGame, haveHome, haveClip, saidGiveBack;
+    Native.POINT home; Native.RECT homeClip;
+
+    // where the game keeps the pointer (and its mouse lock), noted while
+    // Star Citizen is in front and the pointer is on its side
+    void Home()
+    {
+        if (Keys.GameInFront() == null) { haveHome = false; haveClip = false; return; }
+        if (touching) return;
+        Native.POINT c; if (!Native.GetCursorPos(out c)) return;
+        if (Bounds.Contains(c.X, c.Y)) return;                  // on the dash: not where the game left it
+        home = c; haveHome = true;
+        Native.RECT r;
+        if (!fenced && Native.GetClipCursor(out r)) { homeClip = r; haveClip = true; }
+    }
+
+    void GiveBackSoon()
+    {
+        // a moment later, once Windows has finished moving its pointer to the finger
+        var t = new System.Windows.Forms.Timer(); t.Interval = 40;
+        t.Tick += delegate { t.Stop(); t.Dispose(); GiveBack(); };
+        t.Start();
+    }
+
+    void GiveBack()
+    {
+        if (!haveHome || Keys.GameInFront() == null) return;
+        Native.SetCursorPos(home.X, home.Y);
+        if (haveClip) { var r = homeClip; Native.ClipCursor(ref r); }
+        if (!saidGiveBack) { saidGiveBack = true; Log("touch: pointer and the game's mouse lock put back after a tap"); }
+    }
+
+    // ------------------------------------------------------------ the cursor fence
+    // The other screens' outer box, if the dashboard's screen lies outside it
+    // (true here: the Edge is below everything else). Otherwise the screen the
+    // cursor is on now.
+    Native.RECT FenceRect()
+    {
+        Rectangle me = Bounds, box = Rectangle.Empty;
+        foreach (var s in Screen.AllScreens)
+        {
+            if (s.Bounds == me) continue;
+            box = box.IsEmpty ? s.Bounds : Rectangle.Union(box, s.Bounds);
+        }
+        if (box.IsEmpty || box.IntersectsWith(me))
+        {
+            Native.POINT c; Native.GetCursorPos(out c);
+            box = Screen.FromPoint(new Point(c.X, c.Y)).Bounds;
+            if (box == me) box = Screen.PrimaryScreen.Bounds;
+        }
+        var r = new Native.RECT();
+        r.Left = box.Left; r.Top = box.Top; r.Right = box.Right; r.Bottom = box.Bottom;
+        return r;
+    }
+
+    static bool Same(Native.RECT a, Native.RECT b)
+    {
+        return a.Left == b.Left && a.Top == b.Top && a.Right == b.Right && a.Bottom == b.Bottom;
+    }
+
+    void Fence()
+    {
+        Native.RECT now;
+        Native.GetClipCursor(out now);
+        Rectangle v = SystemInformation.VirtualScreen;
+        bool free = now.Left <= v.Left && now.Top <= v.Top && now.Right >= v.Right && now.Bottom >= v.Bottom;
+        Native.RECT mine = FenceRect();
+        // window mode never fences the cursor, so it never touches one: there,
+        // "ours" works out to the whole screen the cursor is on - exactly the
+        // game's own clip - and the test copy released it five times a second
+        //
+        if (Windowed) { if (fenced && Same(now, fence)) Native.ReleaseCursor(IntPtr.Zero); fenced = false; return; }
+        // a fence exactly like ours is ours, even if an earlier run of this app
+        // left it behind (it was force-closed while locked) - but never while
+        // Star Citizen is in front: the game clips the cursor to its own screen,
+        // and where that matches ours, taking it for ours released the game's
+        // hold on the mouse
+        if (!fenced && Same(now, mine) && Keys.GameInFront() == null) { fenced = true; fence = now; lastFence = now; anyFence = true; }
+        if (locked && !Windowed)
+        {
+            Native.RECT want = mine;
+            if (fenced && Same(now, fence) && Same(want, fence)) return;
+            // somebody else (the game) is holding the cursor: theirs wins, ours returns when they let go
+            if (!free && !(fenced && Same(now, fence))) { return; }
+            if (Native.ClipCursor(ref want)) { fenced = true; fence = want; lastFence = want; anyFence = true; }
+        }
+        else if (fenced)
+        {
+            if (Same(now, fence)) Native.ReleaseCursor(IntPtr.Zero);
+            fenced = false;
+        }
+    }
+
+    static Native.RECT lastFence; static bool anyFence;
+    public static void FreeCursor()
+    {
+        if (!anyFence) return;
+        Native.RECT now; Native.GetClipCursor(out now);
+        if (Same(now, lastFence)) Native.ReleaseCursor(IntPtr.Zero);
+    }
+
+    void OnPress(string msg)
+    {
+        string action = "", why = null, game = null, keys = null;
+        int hold = 60;
+        try
+        {
+            var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(msg);
+            action = (d["action"] ?? "").ToString();
+            object h;
+            if (d.TryGetValue("hold", out h) && h != null) hold = Convert.ToInt32(h);
+            if (!MayPress(action)) why = "not an action the dash may press";
+            else
+            {
+                game = Keys.GameInFront();
+                if (game == null) why = "Star Citizen is not the window in front";
+                else
+                {
+                    var binds = d["binds"] as Dictionary<string, object>;
+                    object k;
+                    if (binds == null || !binds.TryGetValue(game, out k) || k == null) why = "no keyboard key for it in " + game;
+                    else keys = k.ToString();
+                }
+            }
+        }
+        catch (Exception e) { why = "bad request: " + e.Message; }
+        List<int> codes = why == null ? Keys.Parse(keys) : null;
+        if (why == null && codes == null) why = "the key '" + keys + "' is not one the dash knows how to press";
+        string act = action, g = game, k2 = keys, w = why;
+        System.Threading.ThreadPool.QueueUserWorkItem(delegate
+        {
+            bool ok = w == null && Keys.Press(codes, hold);
+            if (w == null && !ok) w = "too quick - one press at a time";
+            Log((ok ? "pressed " : "did not press ") + act + (k2 != null ? " (" + k2 + ")" : "") + (g != null ? " in " + g : "") + (ok ? "" : " - " + w));
+            string reply = "{\"type\":\"pressed\",\"action\":\"" + act + "\",\"ok\":" + (ok ? "true" : "false") +
+                           ",\"why\":" + new JavaScriptSerializer().Serialize(w ?? "") + "}";
+            try { BeginInvoke((Action)delegate { if (core != null) core.PostWebMessageAsString(reply); }); } catch { }
+        });
+    }
+
+    // Settings > GAME FOLDER > BROWSE: the page cannot be typed into (the window
+    // never takes the keyboard from the game), so the app asks with a folder picker.
+    void Browse(string msg)
+    {
+        string start = "", chosen = null;
+        try
+        {
+            var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(msg);
+            object o;
+            if (d != null && d.TryGetValue("start", out o) && o != null) start = o.ToString();
+        }
+        catch { }
+        using (var dlg = new FolderBrowserDialog())
+        {
+            dlg.Description = "Pick your Star Citizen folder - the one that holds LIVE and PTU";
+            dlg.ShowNewFolderButton = false;
+            try { if (Directory.Exists(start)) dlg.SelectedPath = start; } catch { }
+            if (dlg.ShowDialog(this) == DialogResult.OK) chosen = dlg.SelectedPath;
+        }
+        Log(chosen != null ? "game folder picked: " + chosen : "game folder picker cancelled");
+        if (chosen != null && core != null)
+            core.PostWebMessageAsString("{\"type\":\"browsed\",\"path\":" + new JavaScriptSerializer().Serialize(chosen) + "}");
+    }
+
+    // the allow-list is server\pressable.json, shared with the service and re-read
+    // on every press, so adding an action needs no rebuild. Unreadable: the
+    // built-in list in Keys.Allowed.
+    bool MayPress(string action)
+    {
+        try
+        {
+            var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(
+                File.ReadAllText(Path.Combine(root, "server", "pressable.json")));
+            var list = d["actions"] as System.Collections.IEnumerable;
+            if (list == null) return Keys.Allowed.Contains(action);
+            foreach (var x in list) if (x as string == action) return true;
+            return false;
+        }
+        catch { return Keys.Allowed.Contains(action); }
+    }
+
+    // A text box on the page has focus: take the keyboard (the window may be
+    // activated for now), and hand it back to the window you were in - the game -
+    // when you're done. The click that started it went to this window, so
+    // Windows lets it come to the front.
+    IntPtr typingFrom = IntPtr.Zero;
+    void TakeKeys(bool on)
+    {
+        long ex = (long)Native.GetWindowLongPtr(Handle, -20);
+        if (on)
+        {
+            IntPtr fg = Native.GetForegroundWindow();
+            if (fg != Handle) typingFrom = fg;
+            Native.SetWindowLongPtr(Handle, -20, new IntPtr(ex & ~(long)WS_EX_NOACTIVATE));
+            Native.SetForegroundWindow(Handle);
+            try { ctl.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); } catch { }
+            Log("typing: keyboard taken from the game for a text box");
+        }
+        else
+        {
+            Native.SetWindowLongPtr(Handle, -20, new IntPtr(ex | WS_EX_NOACTIVATE));
+            if (Native.GetForegroundWindow() == Handle && typingFrom != IntPtr.Zero && Native.IsWindow(typingFrom))
+                Native.SetForegroundWindow(typingFrom);
+            typingFrom = IntPtr.Zero;
+            Log("typing: keyboard handed back");
+        }
+    }
+
+    void SetPageLock(bool on)
+    {
+        if (core == null) return;
+        core.ExecuteScriptAsync("window.spoonerSetLock && window.spoonerSetLock(" + (on ? "true" : "false") + ")");
+        locked = on; Fence();
+    }
+
+    // ------------------------------------------------------------ start up
+    async Task Start()
+    {
+        ApplyCapture();
+        Log("start on " + Target().DeviceName + " " + Target().Bounds);
+        try
+        {
+            if (env == null)
+            {
+                string userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SpoonerSystems", cfg.port == 7820 ? "app" : "app-" + cfg.port);
+                var opts = new CoreWebView2EnvironmentOptions("--disable-features=msSmartScreenProtection,msEdgeTranslate --autoplay-policy=no-user-gesture-required");
+                env = await CoreWebView2Environment.CreateAsync(null, userData, opts);
+            }
+            try
+            {
+                comp = await env.CreateCoreWebView2CompositionControllerAsync(Handle);
+                object dev;
+                Guid iid = typeof(IDCompositionDevice).GUID;
+                int hr = Native.DCompositionCreateDevice2(IntPtr.Zero, ref iid, out dev);
+                if (hr < 0) Marshal.ThrowExceptionForHR(hr);
+                dcomp = (IDCompositionDevice)dev;
+                dtarget = dcomp.CreateTargetForHwnd(Handle, true);
+                dvisual = dcomp.CreateVisual();
+                dtarget.SetRoot(dvisual);
+                comp.RootVisualTarget = dvisual;
+                dcomp.Commit();
+                // Only while the mouse is over the dash. Setting it anyway left the dash's
+                // hand cursor stuck over the game: Star Citizen hides its
+                // cursor in a way that never redraws it.
+                comp.CursorChanged += delegate
+                {
+                    Native.POINT c;
+                    if (Native.GetCursorPos(out c) && Bounds.Contains(c.X, c.Y)) Native.SetCursor(comp.Cursor);
+                };
+                ctl = comp;
+                Log("drawing through DirectComposition - the page cannot take focus");
+            }
+            catch (Exception e)
+            {
+                // still works, but a click may then take focus from the game
+                Log("composition hosting failed, using a plain web view: " + e.Message);
+                comp = null;
+            }
+            if (comp == null) ctl = await env.CreateCoreWebView2ControllerAsync(Handle);
+            ctl.DefaultBackgroundColor = BackColor;
+            ctl.Bounds = ClientRectangle;
+            ctl.IsVisible = true;
+            core = ctl.CoreWebView2;
+        }
+        catch (Exception e)
+        {
+            Log("WebView2 failed: " + e);
+            MessageBox.Show("Spooner Systems could not start Windows' web engine (WebView2).\n\n" + e.Message, "Spooner Systems");
+            Quit();
+            return;
+        }
+        var st = core.Settings;
+        st.AreDefaultContextMenusEnabled = false;
+        st.AreDevToolsEnabled = cfg.devTools;
+        st.IsZoomControlEnabled = false;
+        st.IsPinchZoomEnabled = false;            // pinch belongs to the ship viewer
+        st.IsSwipeNavigationEnabled = false;
+        st.IsStatusBarEnabled = false;
+        st.AreBrowserAcceleratorKeysEnabled = false;
+        st.IsGeneralAutofillEnabled = false;
+        st.IsPasswordAutosaveEnabled = false;
+        core.ProcessFailed += delegate (object s, CoreWebView2ProcessFailedEventArgs e)
+        {
+            // which part of the web engine, why, and its exit code: what a crash report needs
+            string why = "";
+            try { why = " (" + e.Reason + ", exit code " + e.ExitCode + (string.IsNullOrEmpty(e.ProcessDescription) ? "" : ", " + e.ProcessDescription) + ")"; } catch { }
+            Log("web engine process failed: " + e.ProcessFailedKind + why + " - reloading");
+            Program.Crash("the web engine failed: " + e.ProcessFailedKind + why, null);   // so it can be sent as a report
+            BeginInvoke((Action)delegate { Go(); });
+        };
+        core.WebMessageReceived += delegate (object s, CoreWebView2WebMessageReceivedEventArgs e)
+        {
+            string msg = "";
+            try { msg = e.TryGetWebMessageAsString() ?? ""; } catch { }
+            if (msg.Contains("\"type\":\"lock\""))
+            {
+                bool on = msg.Contains("\"on\":true");
+                if (on != locked) Log(on ? "cockpit locked - cursor kept off this screen" : "cockpit unlocked");
+                locked = on;
+                Fence();
+            }
+            else if (msg.Contains("\"type\":\"debug\"")) Log("page: " + msg);
+            else if (msg.Contains("\"type\":\"quit\"")) { if (Solo) BeginInvoke((Action)CloseSolo); else { Log("closed from the X"); BeginInvoke((Action)Quit); } }
+            else if (msg.Contains("\"type\":\"popout\"") && !Solo) { string m3 = msg; BeginInvoke((Action)delegate { PopOut(TabFrom(m3)); }); }
+            else if (msg.Contains("\"type\":\"keys\"")) { bool on = msg.Contains("\"on\":true"); BeginInvoke((Action)delegate { TakeKeys(on); }); }
+            else if (msg.Contains("\"type\":\"drag\"")) BeginInvoke((Action)BeginMove);
+            else if (msg.Contains("\"type\":\"fill\"")) BeginInvoke((Action)ToggleFill);
+            else if (msg.Contains("\"type\":\"update-apply\"")) BeginInvoke((Action)ApplyUpdate);
+            else if (msg.Contains("\"type\":\"pin\"")) { bool on = msg.Contains("\"on\":true"); BeginInvoke((Action)delegate { SetPin(on); }); }
+            else if (msg.Contains("\"type\":\"press\"")) OnPress(msg);
+            else if (msg.Contains("\"type\":\"browse\"")) { string m2 = msg; BeginInvoke((Action)delegate { Browse(m2); }); }
+        };
+        // links never open a browser window
+        core.NewWindowRequested += delegate (object s, CoreWebView2NewWindowRequestedEventArgs e) { e.Handled = true; };
+        // a page load that failed (the page reloaded itself while the service was
+        // restarting, 28 Nov) would leave an error page on the Edge: try again
+        core.NavigationCompleted += delegate (object s, CoreWebView2NavigationCompletedEventArgs e)
+        {
+            if (e.IsSuccess) { TellHost(); if (!Solo) TellPopped(); return; }
+            Log("page did not load (" + e.WebErrorStatus + ") - trying again in 2 s");
+            var t = new System.Windows.Forms.Timer { Interval = 2000 };
+            t.Tick += delegate { t.Stop(); t.Dispose(); Go(); };
+            t.Start();
+        };
+
+        core.NavigateToString(Waiting("STARTING"));
+        if (!Solo) await Task.Run(() => StartService());
+        Go();
+        // the tabs that were in their own windows when the app last closed come back out
+        if (!Solo) foreach (var t in OpenPops()) PopOut(t);
+    }
+
+    void Go()
+    {
+        if (Solo && ServiceUp()) { core.Navigate(URL + "?solo=" + solo + "&host=window"); return; }
+        if (ServiceUp()) { core.Navigate(URL + (Windowed ? "?host=window" : "")); return; }
+        core.NavigateToString(Waiting("THE DASHBOARD SERVICE IS NOT RUNNING - SEE data" + (char)92 + "app.log"));
+        // keep looking: the page comes back by itself once the service is up again
+        var t = new System.Windows.Forms.Timer { Interval = 3000 };
+        t.Tick += delegate { t.Stop(); t.Dispose(); Go(); };
+        t.Start();
+    }
+
+    static string Waiting(string what)
+    {
+        return "<html><body style='margin:0;background:#04080d;color:#5fd8f5;font:22px Bahnschrift,sans-serif;letter-spacing:.2em;" +
+               "display:grid;place-items:center;height:100vh'>SPOONER // SYSTEMS &nbsp; <span style='color:#86a2b3'>" + what + "</span></body></html>";
+    }
+
+    static bool ServiceUp()
+    {
+        try
+        {
+            var rq = (HttpWebRequest)WebRequest.Create(URL + "api/config");
+            rq.Timeout = 800;
+            rq.Proxy = null;
+            using (var r = (HttpWebResponse)rq.GetResponse()) return r.StatusCode == HttpStatusCode.OK;
+        }
+        catch { return false; }
+    }
+
+    void StartService()
+    {
+        if (ServiceUp()) { Log("service already running"); return; }
+        string py = FindPython();
+        if (py == null) { Log("no Python found - set \"python\" in data\\window.json"); return; }
+        try
+        {
+            string script = Path.Combine(root, "server", "dash_server.py");
+            if (!File.Exists(script)) script = Path.Combine(root, "server", "dash_server.pyc");
+            var psi = new ProcessStartInfo(py, "\"" + script + "\"");
+            psi.WorkingDirectory = root;
+            psi.UseShellExecute = false;
+            psi.CreateNoWindow = true;
+            psi.EnvironmentVariables["SPOONER_PORT"] = cfg.port.ToString();
+            if (cfg.bind.Length > 0) psi.EnvironmentVariables["SPOONER_BIND"] = cfg.bind;
+            server = Process.Start(psi);
+            Log("service started with " + py);
+        }
+        catch (Exception e) { Log("service did not start: " + e.Message); return; }
+        for (int i = 0; i < 60 && !ServiceUp(); i++) Thread.Sleep(250);
+    }
+
+    string FindPython()
+    {
+        if (cfg.python.Length > 0 && File.Exists(cfg.python)) return cfg.python;
+        string bundled = Path.Combine(root, "runtime", "python", "python.exe");
+        if (File.Exists(bundled)) return bundled;
+        foreach (string dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';'))
+        {
+            try
+            {
+                // python.exe, not pythonw.exe: started with no window anyway, and it is the one
+                // Windows Firewall already lets on the network (for OBS on the streaming PC)
+                string p = Path.Combine(dir.Trim(), "python.exe");
+                if (dir.Trim().Length > 0 && File.Exists(p) && !p.Contains("WindowsApps")) return p;
+            }
+            catch { }
+        }
+        string local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Python");
+        if (Directory.Exists(local))
+            foreach (string d in Directory.GetDirectories(local))
+                if (File.Exists(Path.Combine(d, "python.exe"))) return Path.Combine(d, "python.exe");
+        return null;
+    }
+
+    // ------------------------------------------------------------ tray
+    void BuildTray()
+    {
+        tray = new NotifyIcon();
+        tray.Icon = Icon ?? SystemIcons.Application;
+        tray.Text = cfg.name;
+        tray.Visible = true;
+        tray.DoubleClick += delegate { BringBack(); };
+        var menu = new ContextMenuStrip();
+        menu.Opening += delegate { FillMenu(menu); };
+        FillMenu(menu);
+        tray.ContextMenuStrip = menu;
+    }
+
+    void FillMenu(ContextMenuStrip menu)
+    {
+        menu.Items.Clear();
+        var head = new ToolStripMenuItem(cfg.name);
+        head.Enabled = false;
+        menu.Items.Add(head);
+        menu.Items.Add(new ToolStripSeparator());
+        var lk = new ToolStripMenuItem(locked ? "Unlock the cockpit" : "Lock the cockpit (keep the mouse off it)");
+        lk.Checked = locked;
+        lk.Click += delegate { SetPageLock(!locked); };
+        menu.Items.Add(lk);
+        if (Windowed)
+        {
+            var pin = new ToolStripMenuItem("Keep on top");
+            pin.Checked = cfg.pinned;
+            pin.Click += delegate { SetPin(!cfg.pinned); };
+            menu.Items.Add(pin);
+            var reset = new ToolStripMenuItem("Reset the window (16:9, middle of the screen)");
+            reset.Click += delegate { cfg.winW = 0; placed = false; PlaceWindow(); Remember(); };
+            menu.Items.Add(reset);
+        }
+        var show = new ToolStripMenuItem("Display");
+        foreach (var opt in new[] { new[] { "auto", "Automatic (the 32:9 screen if there is one)" }, new[] { "edge", "Fill a 32:9 screen" }, new[] { "window", "Floating window" } })
+        {
+            string m = opt[0];
+            var it = new ToolStripMenuItem(opt[1]);
+            it.Checked = cfg.mode == m;
+            it.Click += delegate { if (cfg.mode != m) { cfg.mode = m; SaveSettings(); Relaunch(); } };
+            show.DropDownItems.Add(it);
+        }
+        menu.Items.Add(show);
+        var screens = new ToolStripMenuItem("Show on screen");
+        screens.Visible = !Windowed;
+        var auto = new ToolStripMenuItem("The 32:9 one (automatic)");
+        auto.Checked = cfg.monitor.Length == 0;
+        auto.Click += delegate { cfg.monitor = ""; SaveSettings(); Place(); };
+        screens.DropDownItems.Add(auto);
+        foreach (var s in Screen.AllScreens)
+        {
+            var it = new ToolStripMenuItem(s.DeviceName.Replace("\\\\.\\", "") + "   " + s.Bounds.Width + " x " + s.Bounds.Height + (s.Primary ? "   (main)" : ""));
+            string dev = s.DeviceName;
+            it.Checked = string.Equals(cfg.monitor, dev, StringComparison.OrdinalIgnoreCase);
+            it.Click += delegate { cfg.monitor = dev; SaveSettings(); Place(); };
+            screens.DropDownItems.Add(it);
+        }
+        menu.Items.Add(screens);
+        var cap = new ToolStripMenuItem("Hide from OBS and screenshots");
+        cap.Checked = cfg.hideFromCapture;
+        cap.Click += delegate { cfg.hideFromCapture = !cfg.hideFromCapture; SaveSettings(); ApplyCapture(); };
+        menu.Items.Add(cap);
+        var reload = new ToolStripMenuItem("Reload");
+        reload.Click += delegate { if (core != null) Go(); };
+        menu.Items.Add(reload);
+        // for a bug report: the logs zipped onto the Desktop (the service does it), or the folder
+        var report = new ToolStripMenuItem("Save a crash report");
+        report.Click += delegate
+        {
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try { using (var wc = new WebClient()) wc.UploadString(URL + "api/report", "POST", "{}"); }
+                catch { try { Process.Start("explorer.exe", "\"" + data + "\""); } catch { } }
+            });
+        };
+        menu.Items.Add(report);
+        var folder = new ToolStripMenuItem("Open the app folder");
+        folder.Click += delegate { Process.Start("explorer.exe", "\"" + root + "\""); };
+        menu.Items.Add(folder);
+        menu.Items.Add(new ToolStripSeparator());
+        var quit = new ToolStripMenuItem("Quit");
+        quit.Click += delegate { Quit(); };
+        menu.Items.Add(quit);
+    }
+
+    // the tray icon, double-clicked: the window in front, on a screen
+    void BringBack()
+    {
+        if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+        if (Windowed) PlaceWindow();
+        Show();
+        bool top = TopMost; TopMost = true; TopMost = top;     // to the front without taking focus
+    }
+
+    // Settings > UPDATES > INSTALL: the service has unpacked the new version and
+    // written data\update\apply.ps1, which waits for this app to close, copies the
+    // new files over (never data\), and starts it again
+    void ApplyUpdate()
+    {
+        string ps1 = Path.Combine(data, "update", "apply.ps1");
+        if (!File.Exists(ps1)) { Log("update: nothing to install"); return; }
+        try
+        {
+            var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + ps1 + "\" -AppPid " + Process.GetCurrentProcess().Id);
+            psi.UseShellExecute = false; psi.CreateNoWindow = true; psi.WorkingDirectory = root;
+            Process.Start(psi);
+            Log("update: installing, then starting again");
+            Quit();
+        }
+        catch (Exception e) { Log("update: could not start the installer: " + e.Message); }
+    }
+
+    // start again a moment after this one has gone (one copy at a time)
+    void Relaunch()
+    {
+        try
+        {
+            var psi = new ProcessStartInfo("cmd.exe", "/c timeout /t 2 /nobreak >nul & start \"\" \"" + Application.ExecutablePath + "\"");
+            psi.CreateNoWindow = true; psi.UseShellExecute = false; psi.WorkingDirectory = root;
+            Process.Start(psi);
+        }
+        catch (Exception e) { Log("could not restart: " + e.Message); }
+        Quit();
+    }
+
+    void Quit()
+    {
+        locked = false;
+        try { Fence(); } catch { }
+        try { tray.Visible = false; } catch { }
+        try
+        {
+            if (server != null && !server.HasExited) { server.Kill(); Log("service stopped"); }
+        }
+        catch { }
+        Log("quit");
+        Application.Exit();
+    }
+
+    // ------------------------------------------------------------ tabs in their own windows
+    static string TabName(string t)
+    {
+        switch (t) { case "suit": return "On Foot"; case "flight": return "Flight"; case "ground": return "Ground"; case "mfd": return "MFD"; case "fleet": return "Social"; }
+        return t;
+    }
+
+    static string TabFrom(string msg)
+    {
+        try
+        {
+            var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(msg);
+            object t; if (d.TryGetValue("tab", out t) && t != null && Array.IndexOf(TABS, t.ToString()) >= 0) return t.ToString();
+        }
+        catch { }
+        return null;
+    }
+
+    // the main window: open a tab in its own window, or bring it forward if it's already out
+    void PopOut(string tab)
+    {
+        if (tab == null || core == null) return;
+        DashForm f;
+        if (pops.TryGetValue(tab, out f) && !f.IsDisposed) { f.BringBack(); return; }
+        f = new DashForm(tab, this, env);
+        pops[tab] = f;
+        f.Show();
+        SetPopOpen(tab, true);
+        Log("tab in its own window: " + tab);
+        TellPopped();
+    }
+
+    // a solo window closed by the person: the tab goes back on the main bar
+    void PopClosed(string tab)
+    {
+        pops.Remove(tab);
+        SetPopOpen(tab, false);
+        Log("tab back on the bar: " + tab);
+        TellPopped();
+    }
+
+    void TellPopped()
+    {
+        if (core == null) return;
+        var open = new List<string>();
+        foreach (var kv in pops) if (!kv.Value.IsDisposed) open.Add(kv.Key);
+        try { core.PostWebMessageAsString("{\"type\":\"popped\",\"tabs\":" + new JavaScriptSerializer().Serialize(open) + "}"); } catch { }
+    }
+
+    void CloseSolo() { closingSolo = true; Close(); }
+
+    // where each tab's window was, whether it's kept on top, and whether it was open: data\popouts.json
+    string PopsPath { get { return Path.Combine(data, "popouts.json"); } }
+    Dictionary<string, object> ReadPops()
+    {
+        try { if (File.Exists(PopsPath)) return new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(PopsPath)) ?? new Dictionary<string, object>(); }
+        catch { }
+        return new Dictionary<string, object>();
+    }
+    Dictionary<string, object> PopEntry(Dictionary<string, object> all, string tab)
+    {
+        object o; var e = all.TryGetValue(tab, out o) ? o as Dictionary<string, object> : null;
+        if (e == null) { e = new Dictionary<string, object>(); e["pinned"] = true; all[tab] = e; }
+        return e;
+    }
+    void WritePops(Dictionary<string, object> all) { try { File.WriteAllText(PopsPath, new JavaScriptSerializer().Serialize(all)); } catch { } }
+    List<string> OpenPops()
+    {
+        var list = new List<string>();
+        foreach (var kv in ReadPops())
+        {
+            var e = kv.Value as Dictionary<string, object>; object o;
+            if (e != null && e.TryGetValue("open", out o) && o is bool && (bool)o && Array.IndexOf(TABS, kv.Key) >= 0) list.Add(kv.Key);
+        }
+        return list;
+    }
+    void SetPopOpen(string tab, bool open) { var all = ReadPops(); PopEntry(all, tab)["open"] = open; WritePops(all); }
+    void LoadPop()
+    {
+        var e = PopEntry(ReadPops(), solo); object o;
+        cfg.winX = e.TryGetValue("x", out o) && o is int ? (int)o : 0; cfg.winY = e.TryGetValue("y", out o) && o is int ? (int)o : 0;
+        cfg.winW = e.TryGetValue("w", out o) && o is int ? (int)o : 0; cfg.winH = e.TryGetValue("h", out o) && o is int ? (int)o : 0;
+        cfg.pinned = !(e.TryGetValue("pinned", out o) && o is bool) || (bool)o;           // kept on top unless unpinned
+    }
+    void SavePop()
+    {
+        var all = ReadPops(); var e = PopEntry(all, solo);
+        e["x"] = cfg.winX; e["y"] = cfg.winY; e["w"] = cfg.winW; e["h"] = cfg.winH; e["pinned"] = cfg.pinned;
+        WritePops(all);
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        if (Solo)
+        {
+            // the person closed it: back on the main bar. The app quitting: it opens again next time.
+            if (closingSolo || e.CloseReason == CloseReason.UserClosing) { if (owner != null && !owner.IsDisposed) owner.PopClosed(solo); }
+            base.OnFormClosing(e);
+            return;
+        }
+        // On the Edge only Quit (tray) closes it. A floating window closes like any
+        // app: the taskbar's Close window, or Alt+F4 - a proper Quit, service and all.
+        if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; if (Windowed) BeginInvoke((Action)Quit); return; }
+        base.OnFormClosing(e);
+    }
+
+    // ------------------------------------------------------------ settings and log
+    void LoadSettings()
+    {
+        try
+        {
+            if (File.Exists(settingsPath))
+            {
+                var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(settingsPath));
+                object v;
+                if (d.TryGetValue("monitor", out v) && v != null) cfg.monitor = v.ToString();
+                if (d.TryGetValue("hideFromCapture", out v) && v is bool) cfg.hideFromCapture = (bool)v;
+                if (d.TryGetValue("python", out v) && v != null) cfg.python = v.ToString();
+                if (d.TryGetValue("devTools", out v) && v is bool) cfg.devTools = (bool)v;
+                if (d.TryGetValue("port", out v) && v is int) cfg.port = (int)v;
+                if (d.TryGetValue("name", out v) && v != null) cfg.name = v.ToString();
+                if (d.TryGetValue("mode", out v) && v != null) cfg.mode = v.ToString();
+                if (d.TryGetValue("winX", out v) && v is int) cfg.winX = (int)v;
+                if (d.TryGetValue("winY", out v) && v is int) cfg.winY = (int)v;
+                if (d.TryGetValue("winW", out v) && v is int) cfg.winW = (int)v;
+                if (d.TryGetValue("winH", out v) && v is int) cfg.winH = (int)v;
+                if (d.TryGetValue("pinned", out v) && v is bool) cfg.pinned = (bool)v;
+                if (d.TryGetValue("bind", out v) && v != null) cfg.bind = v.ToString();
+            }
+        }
+        catch (Exception e) { Log("window.json unreadable, using defaults: " + e.Message); }
+        if (!Solo) SaveSettings();          // a solo window keeps its own place (popouts.json)
+    }
+
+    void SaveSettings()
+    {
+        if (Solo) { SavePop(); return; }
+        try
+        {
+            var d = new Dictionary<string, object>();
+            d["monitor"] = cfg.monitor; d["hideFromCapture"] = cfg.hideFromCapture; d["python"] = cfg.python; d["devTools"] = cfg.devTools;
+            d["port"] = cfg.port; d["name"] = cfg.name; d["mode"] = cfg.mode;
+            d["winX"] = cfg.winX; d["winY"] = cfg.winY; d["winW"] = cfg.winW; d["winH"] = cfg.winH; d["pinned"] = cfg.pinned; d["bind"] = cfg.bind;
+            File.WriteAllText(settingsPath, new JavaScriptSerializer().Serialize(d));
+        }
+        catch { }
+    }
+
+    void Log(string s)
+    {
+        try { File.AppendAllText(logPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss  ") + s + "\r\n"); } catch { }
+    }
+}

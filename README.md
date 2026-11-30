@@ -124,6 +124,8 @@ it and restarts. Your settings are kept.
   impression, not an exact copy.
 - Some game builds (often PTU) don't send telemetry at all. The dash then says
   so.
+- The app (`bin\SpoonerSystems.exe`) is built from `src\SpoonerSystems.cs`,
+  which is here for anyone to read. The build line is at the top of that file.
 
 ## Found a bug? Have an idea?
 
