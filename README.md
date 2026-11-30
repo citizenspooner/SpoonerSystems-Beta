@@ -7,6 +7,11 @@ buttons to press your own keybinds in the game.
 
 **Beta 0.1.20 - for invited testers. Please don't share the files or the link.**
 
+Unofficial and fan-made: not affiliated with or endorsed by Cloud Imperium Games
+or Corsair. Star Citizen, its ships, names and all other game content belong to
+Cloud Imperium Games. Free to use, as-is and at your own risk: see
+[LICENSE](LICENSE) for what you may and may not do with it.
+
 ---
 
 ## What you need

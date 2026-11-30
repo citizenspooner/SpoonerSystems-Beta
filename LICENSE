@@ -1,0 +1,62 @@
+Spooner Systems - licence
+
+Copyright (c) 2026 CitizenSpooner. All rights reserved.
+
+Spooner Systems is an unofficial, fan-made tool for Star Citizen. It is free to
+use. This licence says what you may and may not do with it.
+
+
+1. WHAT BELONGS TO CLOUD IMPERIUM GAMES
+
+Star Citizen and everything from it belongs to Cloud Imperium Games (CIG),
+not to CitizenSpooner. That includes the ship models, ship and manufacturer
+names, logos, game data and any other game content that Spooner Systems shows.
+Star Citizen(R), Roberts Space Industries(R) and Cloud Imperium(R) are
+trademarks of Cloud Imperium Rights LLC.
+
+Spooner Systems is not made, endorsed or supported by Cloud Imperium Games,
+Roberts Space Industries or Corsair. Nothing in this licence gives you any
+rights to CIG's content. It covers only CitizenSpooner's own work: the app,
+its code and its design.
+
+
+2. YOU MAY
+
+- download Spooner Systems from its official GitHub page and use it, for free,
+  on your own computers;
+- read the app's source (src/SpoonerSystems.cs) and build it yourself, to
+  check what it does;
+- show it on your streams, in videos and in screenshots.
+
+
+3. YOU MAY NOT
+
+- re-upload it, mirror it, or share its files or download link anywhere else;
+- sell it, charge for access to it, or bundle it with anything you sell;
+- share changed copies of it, or present its code or design as your own;
+- use it in a way that breaks the terms of Star Citizen or of any other game
+  or service it works with.
+
+
+4. NO WARRANTY - USE AT YOUR OWN RISK
+
+Spooner Systems is provided "as is", without warranty of any kind. It is beta
+software and may have bugs. You use it at your own risk.
+
+When you ask it to, it changes your game's settings (USER.cfg) and keybinds,
+and it presses your keybinds in the game. It backs up the files it changes,
+but you are responsible for your game, your settings and your account.
+
+To the fullest extent the law allows, CitizenSpooner is not responsible for
+any loss or damage that comes from using Spooner Systems, or from not being
+able to use it. That includes game crashes, lost progress or items, action
+taken against your game account, lost data, and problems with your computer.
+
+Nothing in this licence limits any rights you have by law that cannot be
+limited.
+
+
+5. CHANGES AND ENDING
+
+CitizenSpooner may change this licence for later versions. If you break it,
+your permission to use Spooner Systems ends, and you must delete your copy.
