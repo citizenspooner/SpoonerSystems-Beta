@@ -5,7 +5,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.23 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.24 - for invited testers. Please don't share the files or the link.**
 
 Unofficial and fan-made: not affiliated with, endorsed or supported by Cloud
 Imperium or Corsair (please don't ask CIG support about it). Star Citizen(R),
@@ -98,10 +98,16 @@ out of focus.
   - Press **START A PARTY** for a short code, and give it to your friends. They
     tap the boxes under **HAVE A CODE?**, type it and press **JOIN**. Each
     session gets a new code, and the party ends when everyone leaves.
-  - The list shows everyone in the party: online or away, their ship, and
-    where they are. Friends in the same place as you appear beside you as
+  - The list shows everyone in the party: online (green), away (orange: game
+    shut and nobody at the app for 5 minutes) or offline (red: they closed the
+    app; they stay listed for 10 minutes and are back in if they return), their
+    ship, and where they are. Friends in the same place as you appear beside you as
     holograms, with their hull and shields. Tap a ship for its details.
   - The party leader can make squads: tap a name and pick a letter.
+  - **Quick messages**: tap a name, then the chat icon, and pick a phrase or an
+    emote (there's no typing). The whole party sees it by your name.
+  - The leader can switch the party to **PRIVATE**: then only the leader can
+    invite friends or send beacons for it.
   - The leader can take someone out of a squad or out of the party (squad
     leads can take people out of their own squad). Someone taken out of the
     party can't rejoin with that code: they wait for a new party.
@@ -132,7 +138,8 @@ it and restarts. Your settings are kept.
   While the app is open and you have a friend (or are in a party), it stays
   connected to the party server so friends can see you're online and invite
   you; nothing is kept there. **APPEAR OFFLINE** in the FRIENDS panel hides
-  you, and an invite always asks JOIN or NO first. Tick **ORG** next to a friend,
+  you, **FRIEND REQUESTS** switches requests off, and an invite always asks JOIN
+  or NO first (it goes after 20 seconds). Tick **ORG** next to a friend,
   then switch the panel to **ORG** to see just your org's people; only you see
   those marks.
 - **Beacons** (SOCIAL > BEACON): call your friends for **medical help** or

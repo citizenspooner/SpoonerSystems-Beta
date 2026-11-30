@@ -95,7 +95,9 @@ What Spooner Systems does with the game, so you can judge for yourself:
 Spooner Systems works on your own PC. It only sends something in these cases:
 - Parties (SOCIAL): while you are in a party, your player name, ship, hull,
   shields, flight mode, speed, place, star system and game server go to the
-  party server (party.citizenspooner.com) for the others in that party.
+  party server (party.citizenspooner.com) for the others in that party, with
+  whether you're away, and any quick message you pick (only which one: there
+  is no typing).
 - Friends (SOCIAL > FRIENDS): while the app is open and you have a friend or
   are in a party, the party server knows you are online, so your friends can
   see it and invite you. It holds your name and a friend code made from the

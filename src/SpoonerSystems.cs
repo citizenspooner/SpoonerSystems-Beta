@@ -1137,6 +1137,7 @@ class DashForm : Form
                 Fence();
             }
             else if (msg.Contains("\"type\":\"debug\"")) Log("page: " + msg);
+            else if (msg.Contains("\"type\":\"byedone\"")) { if (Solo) { if (owner != null && !owner.IsDisposed) owner.BeginInvoke((Action)owner.ByeDone); } else BeginInvoke((Action)ByeDone); }
             else if (msg.Contains("\"type\":\"quit\"")) { if (Solo) BeginInvoke((Action)CloseSolo); else { Log("closed from the X"); BeginInvoke((Action)Quit); } }
             else if (msg.Contains("\"type\":\"popout\"") && !Solo) { string m3 = msg; BeginInvoke((Action)delegate { PopOut(TabFrom(m3)); }); }
             else if (msg.Contains("\"type\":\"keys\"")) { bool on = msg.Contains("\"on\":true"); BeginInvoke((Action)delegate { TakeKeys(on); }); }
@@ -1374,10 +1375,36 @@ class DashForm : Form
         Quit();
     }
 
+    // Quitting: first each window tells the party server it's going (window.spoonerBye),
+    // so your party and friends see you offline at once rather than 20 s later. Each answers
+    // "byedone"; after 1.5 s it quits anyway.
+    bool quitting, gone;
+    int byeWaiting;
     void Quit()
     {
+        if (quitting) return;
+        quitting = true;
         locked = false;
         try { Fence(); } catch { }
+        var cores = new List<CoreWebView2>();
+        if (core != null) cores.Add(core);
+        foreach (var f in pops.Values) if (!f.IsDisposed && f.core != null) cores.Add(f.core);
+        byeWaiting = cores.Count;
+        foreach (var c in cores)
+        {
+            try { c.ExecuteScriptAsync("window.spoonerBye ? window.spoonerBye() : chrome.webview.postMessage('{\"type\":\"byedone\"}')"); }
+            catch { byeWaiting--; }
+        }
+        if (byeWaiting <= 0) { Gone(); return; }
+        var t = new System.Windows.Forms.Timer { Interval = 1500 };
+        t.Tick += delegate { t.Stop(); Gone(); };
+        t.Start();
+    }
+    void ByeDone() { if (--byeWaiting <= 0) Gone(); }
+    void Gone()
+    {
+        if (gone) return;
+        gone = true;
         try { tray.Visible = false; } catch { }
         try
         {
