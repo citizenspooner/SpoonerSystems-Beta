@@ -427,7 +427,7 @@ sealed class GameOverlay : Form
     {
         float s = Math.Max(0.8f, Math.Min(2.5f, b.Height / 1080f)) * BannerScale;
         int w = (int)(680 * s);
-        Color acc = kind == "medical" ? Color.FromArgb(31, 157, 99) : kind == "fight" ? Color.FromArgb(208, 87, 63) : Color.FromArgb(43, 212, 240);
+        Color acc = kind == "medical" ? Color.FromArgb(31, 157, 99) : kind == "fight" ? Color.FromArgb(208, 87, 63) : kind == "mining" ? Color.FromArgb(215, 154, 43) : Color.FromArgb(43, 212, 240);
         using (var fTitle = new Font(Cond(), 13f * s, FontStyle.Bold, GraphicsUnit.Pixel))
         using (var fHint = new Font(Cond(), 11.5f * s, FontStyle.Bold, GraphicsUnit.Pixel))
         using (var fName = new Font(Cond(), 28f * s, FontStyle.Bold, GraphicsUnit.Pixel))
@@ -469,7 +469,7 @@ sealed class GameOverlay : Form
                 }
                 var one = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
                 var right = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Far, Trimming = StringTrimming.EllipsisCharacter };
-                using (var cTitle = new SolidBrush(kind == "medical" || kind == "fight" ? acc : Color.FromArgb(255, 182, 63)))
+                using (var cTitle = new SolidBrush(kind == "medical" || kind == "fight" || kind == "mining" ? acc : Color.FromArgb(255, 182, 63)))
                     g.DrawString(Spaced(title), fTitle, cTitle, new RectangleF(padX, yTitle, tw * 0.55f, 18 * s), one);
                 using (var cHint = new SolidBrush(Color.FromArgb(143, 190, 205)))
                     g.DrawString(Spaced("ANSWER IN SPOONER SYSTEMS"), fHint, cHint, new RectangleF(padX + tw * 0.45f, yTitle + 1 * s, tw * 0.55f, 18 * s), right);
@@ -868,7 +868,7 @@ class DashForm : Form
         // "mirror": this app passes the page's stream-view state on to the service (below);
         // "browser": it opens sign-in pages in the person's own browser (openurl, 1 Dec)
         bool filled = Windowed && WindowState == FormWindowState.Maximized;
-        try { core.PostWebMessageAsString("{\"type\":\"host\",\"mode\":\"" + mode + "\",\"pinned\":" + (cfg.pinned ? "true" : "false") + ",\"filled\":" + (filled ? "true" : "false") + ",\"mirror\":true,\"browser\":true,\"overlay\":" + (cfg.overlay ? "true" : "false") + ",\"ovsize\":\"" + cfg.overlaySize + "\"}"); } catch { }
+        try { core.PostWebMessageAsString("{\"type\":\"host\",\"mode\":\"" + mode + "\",\"pinned\":" + (cfg.pinned ? "true" : "false") + ",\"filled\":" + (filled ? "true" : "false") + ",\"mirror\":true,\"browser\":true,\"copy\":true,\"overlay\":" + (cfg.overlay ? "true" : "false") + ",\"ovsize\":\"" + cfg.overlaySize + "\"}"); } catch { }
     }
 
     // ------------------------------------------------------------ the stream view's state
@@ -1413,6 +1413,8 @@ class DashForm : Form
             else if (msg.Contains("\"type\":\"overlay-done\"")) { string m4 = msg; if (!Solo) BeginInvoke((Action)delegate { if (overlay != null) overlay.Done(GameOverlay.Field(m4, "id")); }); }
             else if (msg.Contains("\"type\":\"overlay\"")) { string m4 = msg; if (!Solo) BeginInvoke((Action)delegate { if (overlay != null) overlay.ShowNote(m4); }); }
             else if (msg.Contains("\"type\":\"openurl\"")) { string u = UrlFrom(msg); if (u != null) BeginInvoke((Action)delegate { OpenInBrowser(u); }); }
+            // COPY (1 Dec): the page can't take focus, so the browser's own clipboard won't work - the app does it
+            else if (msg.Contains("\"type\":\"copy\"")) { string t = CopyText(msg); if (t != null) BeginInvoke((Action)delegate { try { Clipboard.SetText(t); } catch { } }); }
             else if (msg.Contains("\"type\":\"byedone\"")) { if (Solo) { if (owner != null && !owner.IsDisposed) owner.BeginInvoke((Action)owner.ByeDone); } else BeginInvoke((Action)ByeDone); }
             else if (msg.Contains("\"type\":\"quit\"")) { if (Solo) BeginInvoke((Action)CloseSolo); else { Log("closed from the X"); BeginInvoke((Action)Quit); } }
             else if (msg.Contains("\"type\":\"popout\"") && !Solo) { string m3 = msg; BeginInvoke((Action)delegate { PopOut(TabFrom(m3)); }); }
@@ -1697,6 +1699,21 @@ class DashForm : Form
 
     // Signing in: the page asks for the sign-in page in the person's own browser.
     // Only these places, so a page can never make it open anything else.
+    // what the page may put on the clipboard: a short line of text (a friend code), nothing else
+    static string CopyText(string msg)
+    {
+        try
+        {
+            var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(msg);
+            object o; if (!d.TryGetValue("text", out o) || o == null) return null;
+            string t = o.ToString();
+            if (t.Length == 0 || t.Length > 64) return null;
+            foreach (char c in t) if (char.IsControl(c)) return null;
+            return t;
+        }
+        catch { }
+        return null;
+    }
     static string UrlFrom(string msg)
     {
         try
