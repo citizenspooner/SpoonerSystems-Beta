@@ -5,7 +5,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.26 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.27 - for invited testers. Please don't share the files or the link.**
 
 Unofficial and fan-made: not affiliated with, endorsed or supported by Cloud
 Imperium or Corsair (please don't ask CIG support about it). Star Citizen(R),
@@ -139,7 +139,8 @@ it and restarts. Your settings are kept.
   server (party.citizenspooner.com) for the others in that party. Nothing is
   kept: a party exists only while people are in it. Leave the party (or close
   the app) and sending stops.
-- **Friends** (SOCIAL > FRIENDS): in a party, tap someone's name and choose
+- **Friends** (SOCIAL > FRIENDS, or the **FRIENDS** and **+** buttons at the
+  bottom right of every other tab): in a party, tap someone's name and choose
   ADD FRIEND; once they accept, you see when each other is online and can
   invite each other straight to a party. Your friends list is kept on your PC,
   unless you **sign in with Twitch** (asked once at the start, or Settings >
@@ -160,7 +161,8 @@ it and restarts. Your settings are kept.
 - **Beacons** (SOCIAL > BEACON): call your friends for **medical help** or
   **reinforcements**. A beacon starts a party if you're not in one, and goes to
   all your friends (or just your ORG) who have switched that kind on; tapping
-  ACCEPT joins your party. It sends your name, where you are and your party
+  ACCEPT joins your party. People already in your party get it too (if they've
+  switched it on) and answer **ON MY WAY**, which tells you they're coming. It sends your name, where you are and your party
   code. Getting beacons is **off** until you tick each kind you want.
 - It reads the game's local telemetry and its `Game.log`. It only changes game
   files when you press **SWITCH ON TELEMETRY** or **ADD KEYBOARD KEYS**, and
