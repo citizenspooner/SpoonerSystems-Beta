@@ -92,7 +92,13 @@ What Spooner Systems does with the game, so you can judge for yourself:
 
 6. WHAT LEAVES YOUR PC
 
-Spooner Systems works on your own PC. It only sends something in these cases:
+Spooner Systems works on your own PC, and its page is only served to this PC.
+It only sends something in these cases:
+- Counting (Settings > COUNT ME, on unless you switch it off): once a day, the
+  app tells the party server it's running, with a random number it made for
+  itself the first time (nothing to do with you, your player name or your friend
+  code) and the app's version, so the developer knows how many people use it each
+  day. The party server keeps that number scrambled, and each day's totals.
 - Parties (SOCIAL): while you are in a party, your player name, ship, hull,
   shields, flight mode, speed, place, star system and game server go to the
   party server (party.citizenspooner.com) for the others in that party, with
@@ -118,12 +124,12 @@ Spooner Systems works on your own PC. It only sends something in these cases:
   that kind of beacon on. Getting beacons is off until you switch it on.
 - Reports: only when you press SEND REPORT or SEND GAME CRASH (or say yes
   after a crash), the app's logs and settings, or the game's crash files, go
-  to the developer, with your Windows username taken out, plus your player
-  name and anything you typed.
+  to the developer (a private place only the developer can see), with your
+  Windows username taken out, plus your player name and anything you typed.
 - Updates: the app asks GitHub whether there's a new version, and downloads
   it from GitHub when you press INSTALL.
 - The dash loads its 3D library from a public code host (jsDelivr).
-Apart from signed-in accounts (above), the party server keeps nothing on disk:
+Apart from signed-in accounts and the counts (above), the party server keeps nothing on disk:
 parties and online status exist only while people are connected. Game logs can hold other players' names; if you
 share screenshots or files from Spooner Systems, what's in them is yours to
 look after.

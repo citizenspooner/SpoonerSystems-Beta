@@ -5,7 +5,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.27 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.28 - for invited testers. Please don't share the files or the link.**
 
 Unofficial and fan-made: not affiliated with, endorsed or supported by Cloud
 Imperium or Corsair (please don't ask CIG support about it). Star Citizen(R),
@@ -133,8 +133,11 @@ it and restarts. Your settings are kept.
 
 ## Good to know
 
-- Everything runs on your PC. Nothing is sent anywhere, with one exception:
-  while you're in a party on the SOCIAL tab, your player name, ship, hull,
+- Everything runs on your PC, and the dash's own page is only served to this PC.
+  What does leave it is listed in LICENSE (section 6). Once a day the app tells
+  the party server it's running, with a random number it made for itself and its
+  version, so we know how many people use it; **Settings > COUNT ME** turns that
+  off. And while you're in a party on the SOCIAL tab, your player name, ship, hull,
   shields, flight mode, speed and the place you're in are sent to the party
   server (party.citizenspooner.com) for the others in that party. Nothing is
   kept: a party exists only while people are in it. Leave the party (or close
@@ -181,8 +184,9 @@ Open the **Issues** tab on this page and choose **Bug report** or
 **Suggestion**. For a bug, please attach a crash report, and a screenshot if
 you can:
 
-- **Settings > SEND REPORT** sends the app's logs and settings straight to
-  Spooner Systems (your Windows username is taken out first). After a crash the
+- **Settings > SEND REPORT** sends the app's logs, your settings and your game
+  handle straight to Spooner Systems, into a private place only the developer
+  can see (your Windows username is taken out first). After a crash the
   app also asks, once, whether to send one. Nothing is sent unless you choose to.
 - **Settings > SAVE CRASH REPORT** (or **Save a crash report** in the tray
   icon's menu, if the app won't show) puts `SpoonerSystems-report-(date and time).zip`
