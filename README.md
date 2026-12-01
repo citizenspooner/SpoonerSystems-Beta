@@ -5,7 +5,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.24 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.25 - for invited testers. Please don't share the files or the link.**
 
 Unofficial and fan-made: not affiliated with, endorsed or supported by Cloud
 Imperium or Corsair (please don't ask CIG support about it). Star Citizen(R),
@@ -99,8 +99,8 @@ out of focus.
     tap the boxes under **HAVE A CODE?**, type it and press **JOIN**. Each
     session gets a new code, and the party ends when everyone leaves.
   - The list shows everyone in the party: online (green), away (orange: game
-    shut and nobody at the app for 5 minutes) or offline (red: they closed the
-    app; they stay listed for 10 minutes and are back in if they return), their
+    shut and nobody at the app for 5 minutes) or offline (red: lost contact; out
+    of the party after 2 minutes). Closing the app leaves the party. Also their
     ship, and where they are. Friends in the same place as you appear beside you as
     holograms, with their hull and shields. Tap a ship for its details.
   - The party leader can make squads: tap a name and pick a letter.
@@ -134,7 +134,10 @@ it and restarts. Your settings are kept.
   the app) and sending stops.
 - **Friends** (SOCIAL > FRIENDS): in a party, tap someone's name and choose
   ADD FRIEND; once they accept, you see when each other is online and can
-  invite each other straight to a party. Your friends list is kept on your PC.
+  invite each other straight to a party. Your friends list is kept on your PC,
+  unless you **sign in with Twitch** (asked once at the start, or Settings >
+  ACCOUNT): then it's kept with your account and comes back on another PC or
+  after a reinstall.
   While the app is open and you have a friend (or are in a party), it stays
   connected to the party server so friends can see you're online and invite
   you; nothing is kept there. **APPEAR OFFLINE** in the FRIENDS panel hides

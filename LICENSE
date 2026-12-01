@@ -98,11 +98,19 @@ Spooner Systems works on your own PC. It only sends something in these cases:
   party server (party.citizenspooner.com) for the others in that party, with
   whether you're away, and any quick message you pick (only which one: there
   is no typing).
-- Friends (SOCIAL > FRIENDS): while the app is open and you have a friend or
-  are in a party, the party server knows you are online, so your friends can
-  see it and invite you. It holds your name and a friend code made from the
+- Friends (SOCIAL > FRIENDS): while the app is open and you have a friend, are
+  in a party or have opened + ADD A FRIEND, the party server knows you are
+  online, so your friends can see it and invite you, and someone with your
+  friend code can send you a friend request (you choose whether to accept). It holds your name and a friend code made from the
   app's own random ID. APPEAR OFFLINE hides you. Your friends list and ORG
   marks stay on your PC.
+- Signing in (optional, Settings > ACCOUNT): if you sign in with Twitch, the
+  party server keeps your Twitch user number and display name, your friend
+  code and your friends list (friend codes and names), so the list follows
+  you to another PC or a reinstall. It never gets your email or password, and
+  the sign-in key Twitch gives it is used once and handed straight back.
+  Signing out on a PC removes it from that PC; to have your account deleted
+  from the party server, ask on the Issues page.
 - Beacons (SOCIAL > BEACON): when you send one, your player name, where you
   are and your party code go to your friends (or your ORG) who have switched
   that kind of beacon on. Getting beacons is off until you switch it on.
@@ -113,8 +121,8 @@ Spooner Systems works on your own PC. It only sends something in these cases:
 - Updates: the app asks GitHub whether there's a new version, and downloads
   it from GitHub when you press INSTALL.
 - The dash loads its 3D library from a public code host (jsDelivr).
-The party server keeps nothing on disk: parties and online status exist only
-while people are connected. Game logs can hold other players' names; if you
+Apart from signed-in accounts (above), the party server keeps nothing on disk:
+parties and online status exist only while people are connected. Game logs can hold other players' names; if you
 share screenshots or files from Spooner Systems, what's in them is yours to
 look after.
 

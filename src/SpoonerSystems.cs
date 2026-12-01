@@ -608,9 +608,10 @@ class DashForm : Form
     {
         if (core == null) return;
         string mode = Windowed ? "window" : "edge";
-        // "mirror": this app passes the page's stream-view state on to the service (below)
+        // "mirror": this app passes the page's stream-view state on to the service (below);
+        // "browser": it opens sign-in pages in the person's own browser (openurl, 1 Dec)
         bool filled = Windowed && WindowState == FormWindowState.Maximized;
-        try { core.PostWebMessageAsString("{\"type\":\"host\",\"mode\":\"" + mode + "\",\"pinned\":" + (cfg.pinned ? "true" : "false") + ",\"filled\":" + (filled ? "true" : "false") + ",\"mirror\":true}"); } catch { }
+        try { core.PostWebMessageAsString("{\"type\":\"host\",\"mode\":\"" + mode + "\",\"pinned\":" + (cfg.pinned ? "true" : "false") + ",\"filled\":" + (filled ? "true" : "false") + ",\"mirror\":true,\"browser\":true}"); } catch { }
     }
 
     // ------------------------------------------------------------ the stream view's state
@@ -1137,6 +1138,7 @@ class DashForm : Form
                 Fence();
             }
             else if (msg.Contains("\"type\":\"debug\"")) Log("page: " + msg);
+            else if (msg.Contains("\"type\":\"openurl\"")) { string u = UrlFrom(msg); if (u != null) BeginInvoke((Action)delegate { OpenInBrowser(u); }); }
             else if (msg.Contains("\"type\":\"byedone\"")) { if (Solo) { if (owner != null && !owner.IsDisposed) owner.BeginInvoke((Action)owner.ByeDone); } else BeginInvoke((Action)ByeDone); }
             else if (msg.Contains("\"type\":\"quit\"")) { if (Solo) BeginInvoke((Action)CloseSolo); else { Log("closed from the X"); BeginInvoke((Action)Quit); } }
             else if (msg.Contains("\"type\":\"popout\"") && !Solo) { string m3 = msg; BeginInvoke((Action)delegate { PopOut(TabFrom(m3)); }); }
@@ -1401,6 +1403,28 @@ class DashForm : Form
         t.Start();
     }
     void ByeDone() { if (--byeWaiting <= 0) Gone(); }
+
+    // Signing in: the page asks for the sign-in page in the person's own browser.
+    // Only these places, so a page can never make it open anything else.
+    static string UrlFrom(string msg)
+    {
+        try
+        {
+            var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(msg);
+            object o; if (!d.TryGetValue("url", out o) || o == null) return null;
+            Uri u; if (!Uri.TryCreate(o.ToString(), UriKind.Absolute, out u)) return null;
+            string h = u.Host.ToLowerInvariant();
+            if (u.Scheme == "https" && (h == "id.twitch.tv" || h == "party.citizenspooner.com")) return u.AbsoluteUri;
+            if (u.Scheme == "http" && (h == "127.0.0.1" || h == "localhost")) return u.AbsoluteUri;   // a test party server
+        }
+        catch { }
+        return null;
+    }
+    void OpenInBrowser(string url)
+    {
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); Log("sign-in page opened in the browser"); }
+        catch (Exception e) { Log("could not open the browser: " + e.Message); }
+    }
     void Gone()
     {
         if (gone) return;
