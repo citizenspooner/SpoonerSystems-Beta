@@ -5,7 +5,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.25 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.26 - for invited testers. Please don't share the files or the link.**
 
 Unofficial and fan-made: not affiliated with, endorsed or supported by Cloud
 Imperium or Corsair (please don't ask CIG support about it). Star Citizen(R),
@@ -67,6 +67,13 @@ Until the game is sending data, the dash runs a demo so you can look around.
 - Right-click the **tray icon** (bottom right of the taskbar) to change
   **Display**, keep it on top, reload, or **Quit**. Double-click the tray icon
   to bring the window to the front.
+- **Game overlay** (on-screen notifications; the app asks ON or OFF the first
+  time, and tray icon > Game overlay changes it):
+  invites, friend requests, join requests and beacons also show as a banner at
+  the top of the game's screen while Star Citizen is in front, so you know to
+  answer in the app. You can't click it and it never takes the mouse or
+  keyboard from the game. It needs the game in **Borderless** (Windows lets
+  nothing draw over exclusive Fullscreen), and it's hidden from OBS.
 
 It never takes the keyboard from the game: clicking it doesn't pull the game
 out of focus.
@@ -142,7 +149,12 @@ it and restarts. Your settings are kept.
   connected to the party server so friends can see you're online and invite
   you; nothing is kept there. **APPEAR OFFLINE** in the FRIENDS panel hides
   you, **FRIEND REQUESTS** switches requests off, and an invite always asks JOIN
-  or NO first (it goes after 20 seconds). Tick **ORG** next to a friend,
+  or NO first (it goes after 20 seconds). A friend who's in a party shows
+  **JOIN** (an open party: you go straight in) or **REQUEST** (a private party:
+  its leader gets asked and lets you in or not), and the party sees who joined.
+  The **+** next to FRIENDS shows your friend code, and sends a request by
+  someone else's. Settings > **MOVE TO A NEW APP** links two copies of the app
+  (another PC, a reinstall) so they share one friends list. Tick **ORG** next to a friend,
   then switch the panel to **ORG** to see just your org's people; only you see
   those marks.
 - **Beacons** (SOCIAL > BEACON): call your friends for **medical help** or

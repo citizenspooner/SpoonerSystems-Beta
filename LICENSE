@@ -110,7 +110,9 @@ Spooner Systems works on your own PC. It only sends something in these cases:
   you to another PC or a reinstall. It never gets your email or password, and
   the sign-in key Twitch gives it is used once and handed straight back.
   Signing out on a PC removes it from that PC; to have your account deleted
-  from the party server, ask on the Issues page.
+  from the party server, ask on the Issues page. Linking apps with a move code
+  (Settings > MOVE TO A NEW APP) keeps the same on the party server - your
+  friend code and friends list - without any sign-in name.
 - Beacons (SOCIAL > BEACON): when you send one, your player name, where you
   are and your party code go to your friends (or your ORG) who have switched
   that kind of beacon on. Getting beacons is off until you switch it on.

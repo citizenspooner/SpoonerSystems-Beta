@@ -94,6 +94,19 @@ static class Native
     [DllImport("dcomp.dll")] public static extern int DCompositionCreateDevice2(IntPtr renderingDevice, [In] ref Guid iid,
         [MarshalAs(UnmanagedType.IUnknown)] out object device);
 
+    // the game overlay (1 Dec): one see-through bitmap, drawn by this app
+    [DllImport("user32.dll", SetLastError = true)] public static extern bool UpdateLayeredWindow(IntPtr hwnd, IntPtr hdcDst, ref POINT pptDst, ref SIZE psize, IntPtr hdcSrc, ref POINT pprSrc, int crKey, ref BLENDFUNCTION pblend, int dwFlags);
+    [DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr h);
+    [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr h, IntPtr dc);
+    [DllImport("gdi32.dll")] public static extern IntPtr CreateCompatibleDC(IntPtr dc);
+    [DllImport("gdi32.dll")] public static extern bool DeleteDC(IntPtr dc);
+    [DllImport("gdi32.dll")] public static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
+    [DllImport("gdi32.dll")] public static extern bool DeleteObject(IntPtr obj);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+    [DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int state);
+    [StructLayout(LayoutKind.Sequential)] public struct SIZE { public int cx, cy; }
+    [StructLayout(LayoutKind.Sequential, Pack = 1)] public struct BLENDFUNCTION { public byte BlendOp, BlendFlags, SourceConstantAlpha, AlphaFormat; }
     [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
     [StructLayout(LayoutKind.Sequential)] public struct TRACKMOUSEEVENT { public uint cbSize, dwFlags; public IntPtr hwnd; public uint dwHoverTime; }
@@ -266,6 +279,248 @@ interface IDCompositionTarget
     void SetRoot([MarshalAs(UnmanagedType.IUnknown)] object visual);
 }
 
+// ------------------------------------------------------------ the game overlay
+// Invites, friend requests and beacons over the game, so you know to answer in the app: a
+// see-through banner at the top of the screen Star Citizen is on, only while the game is the
+// window in front. Clicks go straight through it and it never takes focus, so the game keeps
+// the mouse and keyboard. It's a window of this app's own - nothing touches the game - so it
+// shows over Borderless or Windowed, never exclusive Fullscreen (there it says so, once).
+// It mirrors the app's own pop-up: the page says when one shows and when it goes.
+// Hidden from OBS and screenshots (friends' names stay off stream). On unless switched off: the
+// first-start agreement asks, and tray > Game overlay changes it.
+// SPOONER_OVERLAY_TEST=1 shows it over any window, with a sample (for testing without the game).
+sealed class GameOverlay : Form
+{
+    public static readonly bool AnyWindow = Environment.GetEnvironmentVariable("SPOONER_OVERLAY_TEST") == "1";
+    public float BannerScale = 1f;                        // Settings > ON-SCREEN NOTIFICATIONS: small 0.8, medium 1, large 1.3
+    bool testing;                                   // TEST in Settings: a sample over whatever is in front, for 6 s
+    public void Test()
+    {
+        id = "test"; kind = "invite"; title = "PARTY INVITE"; name = "CitizenSpooner"; what = "invites you to their party"; place = "";
+        start = DateTime.Now; until = start.AddSeconds(6); testing = true; Forget();
+    }
+    public void Rescale(float f) { BannerScale = f; Forget(); }
+    public bool On = true;
+    string id = "", kind = "", title = "", name = "", what = "", place = "";
+    DateTime start, until;
+    float alpha, drawnAlpha = -1f;
+    int drawnStep = -1, lastTop, gameSeen = int.MinValue;
+    Rectangle drawnScreen = Rectangle.Empty;
+    Bitmap face;                                   // the banner as last drawn; only redrawn when it changes
+    Point at;
+    readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer { Interval = 50 };
+    readonly Action<string> log;
+    readonly Action blocked;
+    static string condFont;
+
+    public GameOverlay(Action<string> log, Action blocked)
+    {
+        this.log = log; this.blocked = blocked;
+        FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
+        Bounds = new Rectangle(-32000, -32000, 10, 10);
+        tick.Tick += delegate { Step(); };
+        tick.Start();
+        if (AnyWindow) Sample();
+    }
+    protected override CreateParams CreateParams
+    {
+        get { var cp = base.CreateParams; cp.ExStyle |= 0x80000 | 0x20 | 0x08000000 | 0x80 | 0x8; return cp; }   // layered, click-through, no focus, no taskbar, on top
+    }
+    protected override bool ShowWithoutActivation { get { return true; } }
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        if (Environment.GetEnvironmentVariable("SPOONER_OVERLAY_CAPTURE") != "1") Native.SetWindowDisplayAffinity(Handle, 0x11);   // not on stream
+    }
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == 0x84) { m.Result = (IntPtr)(-1); return; }   // WM_NCHITTEST: HTTRANSPARENT - clicks go to the game
+        if (m.Msg == 0x21) { m.Result = (IntPtr)3; return; }      // WM_MOUSEACTIVATE: never take focus
+        base.WndProc(ref m);
+    }
+
+    public static string Field(string json, string key)
+    {
+        try { var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json); object o; return d.TryGetValue(key, out o) && o != null ? o.ToString() : ""; }
+        catch { return ""; }
+    }
+    // { type:'overlay', id, kind: request | invite | medical | fight, title, name, what, place, secs }
+    public void ShowNote(string json)
+    {
+        int secs; int.TryParse(Field(json, "secs"), out secs);
+        id = Field(json, "id"); kind = Field(json, "kind");
+        title = Cut(Field(json, "title"), 40); name = Cut(Field(json, "name"), 32);
+        what = Cut(Field(json, "what"), 80); place = Cut(Field(json, "place"), 90);
+        if (name == "" && what == "") what = Cut(Field(json, "text"), 120);      // an older page
+        start = DateTime.Now; until = start.AddSeconds(Math.Max(3, Math.Min(60, secs <= 0 ? 20 : secs)));
+        testing = false; Forget();
+    }
+    public void Done(string which) { if (which == id) until = DateTime.Now; }
+    static string Cut(string s, int n) { s = (s ?? "").Replace("\r", " ").Replace("\n", " ").Trim(); return s.Length > n ? s.Substring(0, n) : s; }
+    void Forget() { drawnStep = -1; drawnScreen = Rectangle.Empty; }
+    void Sample()
+    {
+        id = "test"; kind = "medical"; title = "MEDICAL BEACON"; name = "xX_AltFours_The_Longest_Xx"; what = "needs medical assistance";
+        place = "Stanton - ArcCorp Mining Area 141, near the Lyria orbital station";
+        start = DateTime.Now; until = start.AddSeconds(20); Forget();
+    }
+
+    // the game's window, if it's in front (and the overlay can show over it)
+    IntPtr Game()
+    {
+        IntPtr fg = Native.GetForegroundWindow();
+        if (fg == IntPtr.Zero || fg == Handle) return IntPtr.Zero;
+        if (!AnyWindow && !testing && Keys.GameInFront() == null) return IntPtr.Zero;
+        int st;
+        if (Native.SHQueryUserNotificationState(out st) == 0 && st == 3) { blocked(); return IntPtr.Zero; }   // exclusive fullscreen
+        return fg;
+    }
+
+    // Still: the picture is
+    // drawn once per note and then left alone; it fades in, sits still, and fades out over its
+    // last 3 seconds - the fade is the countdown. It's put back on top only now and then, and a
+    // moment where the game check misses (alt-tab, a loading screen) doesn't hide it.
+    IntPtr lastGame = IntPtr.Zero;
+    void Step()
+    {
+        DateTime now = DateTime.Now;
+        if (AnyWindow && now > until.AddSeconds(4)) Sample();
+        if (testing && now >= until) testing = false;
+        bool live = On && id != "" && now < until;
+        IntPtr game = live ? Game() : IntPtr.Zero;
+        if (game != IntPtr.Zero) { gameSeen = Environment.TickCount; lastGame = game; }
+        bool show = live && Environment.TickCount - gameSeen < 700;             // brief misses don't count
+        double secsLeft = (until - now).TotalSeconds;
+        float target = show ? (float)Math.Min(1.0, Math.Max(0.0, secsLeft / 3.0)) : 0f;   // the last 3 s: fading out
+        if (target > alpha) alpha = Math.Min(target, alpha + 0.15f);
+        else if (show) alpha = target;                                          // fading with the time left
+        else alpha = Math.Max(0f, alpha - 0.10f);
+        alpha = (float)Math.Round(alpha * 64) / 64f;                            // no redraw for changes too small to see
+        if (alpha <= 0f) { if (Visible) { Hide(); drawnAlpha = -1f; } return; }
+        Rectangle scr = Screen.FromHandle(lastGame != IntPtr.Zero ? lastGame : Native.GetForegroundWindow()).Bounds;
+        if (face == null || drawnStep != 0 || scr != drawnScreen) { Render(scr); drawnStep = 0; drawnScreen = scr; Push(true); }   // once per note
+        else if (Math.Abs(alpha - drawnAlpha) > 0.001f) Push(true);            // fading: the same picture, a new see-through level
+        if (!Visible) { Native.ShowWindow(Handle, 4); lastTop = Environment.TickCount; Native.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
+        else if (Environment.TickCount - lastTop > 5000)
+        {
+            lastTop = Environment.TickCount;
+            Native.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200);   // stay on top; don't move, size or activate
+        }
+    }
+
+    static string Cond()
+    {
+        if (condFont != null) return condFont;
+        foreach (string f in new[] { "Bahnschrift SemiBold SemiConden", "Bahnschrift SemiCondensed", "Bahnschrift", "Segoe UI Semibold", "Segoe UI" })
+        {
+            try { using (var t = new Font(f, 10f)) if (string.Equals(t.Name, f, StringComparison.OrdinalIgnoreCase)) return condFont = f; } catch { }
+        }
+        return condFont = "Segoe UI";
+    }
+
+    // Laid out in lines:
+    //   MEDICAL BEACON                         ANSWER IN SPOONER SYSTEMS
+    //   xX_AltFours_The_Longest_Xx
+    //   needs medical assistance
+    //   LOCATION  Stanton - ArcCorp Mining Area 141 ... (wraps to two lines)
+    void Render(Rectangle b)
+    {
+        float s = Math.Max(0.8f, Math.Min(2.5f, b.Height / 1080f)) * BannerScale;
+        int w = (int)(680 * s);
+        Color acc = kind == "medical" ? Color.FromArgb(31, 157, 99) : kind == "fight" ? Color.FromArgb(208, 87, 63) : Color.FromArgb(43, 212, 240);
+        using (var fTitle = new Font(Cond(), 13f * s, FontStyle.Bold, GraphicsUnit.Pixel))
+        using (var fHint = new Font(Cond(), 11.5f * s, FontStyle.Bold, GraphicsUnit.Pixel))
+        using (var fName = new Font(Cond(), 28f * s, FontStyle.Bold, GraphicsUnit.Pixel))
+        using (var fWhat = new Font(Cond(), 19f * s, FontStyle.Regular, GraphicsUnit.Pixel))
+        using (var fLabel = new Font(Cond(), 11.5f * s, FontStyle.Bold, GraphicsUnit.Pixel))
+        using (var fPlace = new Font(Cond(), 17f * s, FontStyle.Regular, GraphicsUnit.Pixel))
+        {
+            float padX = 24 * s, padT = 14 * s, tw = w - padX - 18 * s;
+            float labelW = 0, placeH = 0;
+            var wrap = new StringFormat() { Trimming = StringTrimming.EllipsisWord };
+            using (var probe = new Bitmap(1, 1)) using (var pg = Graphics.FromImage(probe))
+            {
+                pg.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                if (place != "")
+                {
+                    labelW = pg.MeasureString(Spaced("LOCATION"), fLabel).Width + 8 * s;
+                    placeH = Math.Min(pg.MeasureString(place, fPlace, (int)(tw - labelW), wrap).Height, fPlace.GetHeight(pg) * 2 + 1);
+                }
+            }
+            float yTitle = padT, yName = yTitle + 20 * s, yWhat = yName + 33 * s, yPlace = yWhat + (what != "" ? 26 * s : 0);
+            int h = (int)(yPlace + (place != "" ? placeH + 6 * s : 0) + 16 * s);
+            if (face != null) face.Dispose();
+            face = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            at = new Point(b.Left + (b.Width - w) / 2, b.Top + (int)(36 * s));
+            using (var g = Graphics.FromImage(face))
+            {
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                g.Clear(Color.Transparent);
+                float r = 10 * s, pad = 2 * s;
+                var box = new RectangleF(pad, pad, w - 2 * pad, h - 2 * pad);
+                using (var path = Round(box, r))
+                {
+                    using (var fill = new SolidBrush(Color.FromArgb(238, 9, 20, 27))) g.FillPath(fill, path);
+                    var clip = g.Clip; g.SetClip(path);
+                    using (var stripe = new SolidBrush(acc)) g.FillRectangle(stripe, box.Left, box.Top, 7 * s, box.Height);
+                    g.Clip = clip;
+                    using (var pen = new Pen(Color.FromArgb(230, acc), 1.6f * s)) g.DrawPath(pen, path);
+                }
+                var one = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
+                var right = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Far, Trimming = StringTrimming.EllipsisCharacter };
+                using (var cTitle = new SolidBrush(kind == "medical" || kind == "fight" ? acc : Color.FromArgb(255, 182, 63)))
+                    g.DrawString(Spaced(title), fTitle, cTitle, new RectangleF(padX, yTitle, tw * 0.55f, 18 * s), one);
+                using (var cHint = new SolidBrush(Color.FromArgb(143, 190, 205)))
+                    g.DrawString(Spaced("ANSWER IN SPOONER SYSTEMS"), fHint, cHint, new RectangleF(padX + tw * 0.45f, yTitle + 1 * s, tw * 0.55f, 18 * s), right);
+                using (var cName = new SolidBrush(Color.FromArgb(246, 250, 252)))
+                    g.DrawString(name != "" ? name : what, fName, cName, new RectangleF(padX, yName, tw, 34 * s), one);
+                if (name != "" && what != "")
+                    using (var cWhat = new SolidBrush(Color.FromArgb(205, 225, 233)))
+                        g.DrawString(what, fWhat, cWhat, new RectangleF(padX, yWhat, tw, 24 * s), one);
+                if (place != "")
+                {
+                    using (var cLabel = new SolidBrush(Color.FromArgb(143, 190, 205)))
+                        g.DrawString(Spaced("LOCATION"), fLabel, cLabel, new RectangleF(padX, yPlace + 4 * s, labelW, 16 * s), one);
+                    using (var cPlace = new SolidBrush(Color.FromArgb(246, 250, 252)))
+                        g.DrawString(place, fPlace, cPlace, new RectangleF(padX + labelW, yPlace, tw - labelW, placeH + 2 * s), wrap);
+                }
+            }
+        }
+    }
+    static string Spaced(string t) { return string.Join(" ", (t ?? "").ToUpperInvariant().ToCharArray()); }
+    static System.Drawing.Drawing2D.GraphicsPath Round(RectangleF b, float r)
+    {
+        var p = new System.Drawing.Drawing2D.GraphicsPath(); float d = r * 2;
+        p.AddArc(b.Left, b.Top, d, d, 180, 90); p.AddArc(b.Right - d, b.Top, d, d, 270, 90);
+        p.AddArc(b.Right - d, b.Bottom - d, d, d, 0, 90); p.AddArc(b.Left, b.Bottom - d, d, d, 90, 90);
+        p.CloseFigure(); return p;
+    }
+    // per-pixel see-through: the picture goes straight to the window
+    void Push(bool fresh)
+    {
+        byte a = (byte)(alpha * 255);
+        var blend = new Native.BLENDFUNCTION { BlendOp = 0, BlendFlags = 0, SourceConstantAlpha = a, AlphaFormat = 1 };
+        var dst = new Native.POINT { X = at.X, Y = at.Y };
+        var size = new Native.SIZE { cx = face.Width, cy = face.Height };
+        var src = new Native.POINT { X = 0, Y = 0 };
+        drawnAlpha = alpha;
+        IntPtr screen = Native.GetDC(IntPtr.Zero), mem = Native.CreateCompatibleDC(screen), hb = IntPtr.Zero, old = IntPtr.Zero;
+        try
+        {
+            hb = face.GetHbitmap(Color.FromArgb(0));
+            old = Native.SelectObject(mem, hb);
+            Native.UpdateLayeredWindow(Handle, screen, ref dst, ref size, mem, ref src, 0, ref blend, 2);   // ULW_ALPHA
+        }
+        finally
+        {
+            if (old != IntPtr.Zero) Native.SelectObject(mem, old);
+            if (hb != IntPtr.Zero) Native.DeleteObject(hb);
+            Native.DeleteDC(mem); Native.ReleaseDC(IntPtr.Zero, screen);
+        }
+    }
+}
+
 static class Program
 {
     [STAThread]
@@ -326,6 +581,8 @@ class Settings
     public string mode = "edge";           // "edge": fills a screen; "window": a floating window
     public int winX = 0, winY = 0, winW = 0, winH = 0;   // window mode: where it was left (0 = not yet)
     public bool pinned = false;            // window mode: kept on top
+    public bool overlay = true;            // the game overlay: invites and beacons over the game (1 Dec); asked on first start, tray to change
+    public string overlaySize = "m";       // s / m / l (Settings > ON-SCREEN NOTIFICATIONS)
     public string bind = "";               // the service's address: "127.0.0.1" keeps it to this PC; empty = its own default
 }
 
@@ -611,7 +868,7 @@ class DashForm : Form
         // "mirror": this app passes the page's stream-view state on to the service (below);
         // "browser": it opens sign-in pages in the person's own browser (openurl, 1 Dec)
         bool filled = Windowed && WindowState == FormWindowState.Maximized;
-        try { core.PostWebMessageAsString("{\"type\":\"host\",\"mode\":\"" + mode + "\",\"pinned\":" + (cfg.pinned ? "true" : "false") + ",\"filled\":" + (filled ? "true" : "false") + ",\"mirror\":true,\"browser\":true}"); } catch { }
+        try { core.PostWebMessageAsString("{\"type\":\"host\",\"mode\":\"" + mode + "\",\"pinned\":" + (cfg.pinned ? "true" : "false") + ",\"filled\":" + (filled ? "true" : "false") + ",\"mirror\":true,\"browser\":true,\"overlay\":" + (cfg.overlay ? "true" : "false") + ",\"ovsize\":\"" + cfg.overlaySize + "\"}"); } catch { }
     }
 
     // ------------------------------------------------------------ the stream view's state
@@ -1138,6 +1395,23 @@ class DashForm : Form
                 Fence();
             }
             else if (msg.Contains("\"type\":\"debug\"")) Log("page: " + msg);
+            else if (msg.Contains("\"type\":\"overlay-set\""))
+            {
+                string m5 = msg;
+                if (!Solo) BeginInvoke((Action)delegate
+                {
+                    string on5 = GameOverlay.Field(m5, "on"), sz = GameOverlay.Field(m5, "size");
+                    if (on5 == "True" || on5 == "False") cfg.overlay = on5 == "True";
+                    if (sz == "s" || sz == "m" || sz == "l") cfg.overlaySize = sz;
+                    SaveSettings();
+                    if (overlay != null) { overlay.On = cfg.overlay; overlay.Rescale(SizeOf(cfg.overlaySize)); }
+                    Log("game overlay " + (cfg.overlay ? "on" : "off") + ", size " + cfg.overlaySize + " (chosen in the app)");
+                    TellHost();
+                });
+            }
+            else if (msg.Contains("\"type\":\"overlay-test\"")) { if (!Solo) BeginInvoke((Action)delegate { if (overlay != null) overlay.Test(); }); }
+            else if (msg.Contains("\"type\":\"overlay-done\"")) { string m4 = msg; if (!Solo) BeginInvoke((Action)delegate { if (overlay != null) overlay.Done(GameOverlay.Field(m4, "id")); }); }
+            else if (msg.Contains("\"type\":\"overlay\"")) { string m4 = msg; if (!Solo) BeginInvoke((Action)delegate { if (overlay != null) overlay.ShowNote(m4); }); }
             else if (msg.Contains("\"type\":\"openurl\"")) { string u = UrlFrom(msg); if (u != null) BeginInvoke((Action)delegate { OpenInBrowser(u); }); }
             else if (msg.Contains("\"type\":\"byedone\"")) { if (Solo) { if (owner != null && !owner.IsDisposed) owner.BeginInvoke((Action)owner.ByeDone); } else BeginInvoke((Action)ByeDone); }
             else if (msg.Contains("\"type\":\"quit\"")) { if (Solo) BeginInvoke((Action)CloseSolo); else { Log("closed from the X"); BeginInvoke((Action)Quit); } }
@@ -1256,6 +1530,19 @@ class DashForm : Form
         menu.Opening += delegate { FillMenu(menu); };
         FillMenu(menu);
         tray.ContextMenuStrip = menu;
+        overlay = new GameOverlay(Log, OverlayBlocked) { On = cfg.overlay, BannerScale = SizeOf(cfg.overlaySize) };
+        Log("game overlay " + (cfg.overlay ? "on" : "off") + (GameOverlay.AnyWindow ? " (test: over any window)" : ""));
+    }
+    GameOverlay overlay;
+    bool overlayBlockedSaid;
+    static float SizeOf(string s) { return s == "s" ? 0.8f : s == "l" ? 1.3f : 1f; }
+    // Star Citizen in exclusive Fullscreen: nothing can show over it, so say so once
+    void OverlayBlocked()
+    {
+        if (overlayBlockedSaid || core == null) return;
+        overlayBlockedSaid = true;
+        Log("game overlay: the game is in exclusive fullscreen - it needs Borderless");
+        try { core.PostWebMessageAsString("{\"type\":\"overlay-blocked\"}"); } catch { }
     }
 
     void FillMenu(ContextMenuStrip menu)
@@ -1310,6 +1597,10 @@ class DashForm : Form
             screens.DropDownItems.Add(it);
         }
         menu.Items.Add(screens);
+        var ov = new ToolStripMenuItem("Game overlay (invites over the game - Borderless)");
+        ov.Checked = cfg.overlay;
+        ov.Click += delegate { cfg.overlay = !cfg.overlay; SaveSettings(); if (overlay != null) overlay.On = cfg.overlay; Log("game overlay " + (cfg.overlay ? "on" : "off")); TellHost(); };
+        menu.Items.Add(ov);
         var cap = new ToolStripMenuItem("Hide from OBS and screenshots");
         cap.Checked = cfg.hideFromCapture;
         cap.Click += delegate { cfg.hideFromCapture = !cfg.hideFromCapture; SaveSettings(); ApplyCapture(); };
@@ -1566,6 +1857,8 @@ class DashForm : Form
                 if (d.TryGetValue("winW", out v) && v is int) cfg.winW = (int)v;
                 if (d.TryGetValue("winH", out v) && v is int) cfg.winH = (int)v;
                 if (d.TryGetValue("pinned", out v) && v is bool) cfg.pinned = (bool)v;
+                if (d.TryGetValue("overlay", out v) && v is bool) cfg.overlay = (bool)v;
+                if (d.TryGetValue("overlaySize", out v) && v != null && "sml".Contains(v.ToString()) && v.ToString().Length == 1) cfg.overlaySize = v.ToString();
                 if (d.TryGetValue("bind", out v) && v != null) cfg.bind = v.ToString();
             }
         }
@@ -1581,7 +1874,7 @@ class DashForm : Form
             var d = new Dictionary<string, object>();
             d["monitor"] = cfg.monitor; d["hideFromCapture"] = cfg.hideFromCapture; d["python"] = cfg.python; d["devTools"] = cfg.devTools;
             d["port"] = cfg.port; d["name"] = cfg.name; d["mode"] = cfg.mode;
-            d["winX"] = cfg.winX; d["winY"] = cfg.winY; d["winW"] = cfg.winW; d["winH"] = cfg.winH; d["pinned"] = cfg.pinned; d["bind"] = cfg.bind;
+            d["winX"] = cfg.winX; d["winY"] = cfg.winY; d["winW"] = cfg.winW; d["winH"] = cfg.winH; d["pinned"] = cfg.pinned; d["bind"] = cfg.bind; d["overlay"] = cfg.overlay; d["overlaySize"] = cfg.overlaySize;
             File.WriteAllText(settingsPath, new JavaScriptSerializer().Serialize(d));
         }
         catch { }
