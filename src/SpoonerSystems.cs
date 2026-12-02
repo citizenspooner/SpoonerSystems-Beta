@@ -1434,8 +1434,17 @@ class DashForm : Form
         {
             if (e.IsSuccess) { TellHost(); if (!Solo) TellPopped(); return; }
             Log("page did not load (" + e.WebErrorStatus + ") - trying again in 2 s");
-            var t = new System.Windows.Forms.Timer { Interval = 2000 };
-            t.Tick += delegate { t.Stop(); t.Dispose(); Go(); };
+            StopRetry();
+            var t = retry = new System.Windows.Forms.Timer { Interval = 2000 };
+            // a pop-out put back on the bar inside those 2 s has no web view left to load into
+            // (crash report #20, 1 Dec): skip the retry then, never throw
+            t.Tick += delegate
+            {
+                t.Stop(); t.Dispose(); if (retry == t) retry = null;
+                if (IsDisposed || Disposing) return;
+                try { Go(); }
+                catch (InvalidOperationException) { Log("page retry skipped: the window had closed"); }
+            };
             t.Start();
         };
 
@@ -1837,6 +1846,10 @@ class DashForm : Form
         e["x"] = cfg.winX; e["y"] = cfg.winY; e["w"] = cfg.winW; e["h"] = cfg.winH; e["pinned"] = cfg.pinned;
         WritePops(all);
     }
+
+    System.Windows.Forms.Timer retry;          // trying a failed page load again
+    void StopRetry() { if (retry != null) { retry.Stop(); retry.Dispose(); retry = null; } }
+    protected override void OnFormClosed(FormClosedEventArgs e) { StopRetry(); base.OnFormClosed(e); }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {

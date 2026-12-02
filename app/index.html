@@ -24,6 +24,7 @@
       <button data-p="fleet">SOCIAL</button>
     </nav>
     <button id="autoBtn" class="chip"><span class="dot"></span>AUTO SWITCH</button>
+    <button id="editBtn" class="chip" title="Hide the panels you don't want on this tab"><span data-icon="panels"></span><span class="t">EDIT PANELS</span></button>
     <div class="spacer"></div>
     <div id="src" class="badge demo"><span class="dot"></span><span class="t">DEMO</span><small class="s"></small></div>
     <button id="pinBtn" class="iconbtn" title="Keep on top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/></svg></button>
@@ -160,10 +161,12 @@
         <div class="tile panel" data-t="zone"><div class="lbl"><span data-icon="shield"></span>ZONE</div>
           <div class="val" style="font-size:30px"><span data-k="zone">—</span></div><div class="sub" data-k="zonesub"></div></div>
       </div>
+      <div id="vehRow">
       <section id="power" class="panel">
         <div class="ptitle"><span data-icon="power"></span>POWER MANAGEMENT<span class="r" data-k="pnote"></span><button class="preset" data-press="v_engineering_assignment_reset">RESET PRIORITY</button></div>
         <div class="prow" id="prow"></div>
       </section>
+      </div>
       <div id="footRow">
       <section id="pstatus" class="panel">
         <div class="ptitle"><span data-icon="shield"></span>STATUS</div>
@@ -183,6 +186,7 @@
         <div class="ptitle" style="color:var(--amber)"><span data-icon="alert" style="color:var(--amber)"></span>EVENT LOG<span class="r" data-k="logn"></span></div>
         <ul id="logList"></ul>
       </section>
+      <section id="party" class="panel"></section>
       </div>
     </section>
     <section id="fleetView"></section>
@@ -208,12 +212,15 @@
     <div class="num" data-k="session"></div>
     <span class="sep">|</span>
     <div class="num" data-k="clock"></div>
+    <div id="editTray"></div>
   </footer>
   <div id="socialDock"><button class="pf-btn pf-fadd" data-dock="add" title="Add a friend by their friend code">+</button><button class="pf-btn pf-fbtn" data-dock="friends">FRIENDS<i id="dockCount"></i></button></div>
   <div id="settings">
     <div class="swrap">
     <div class="sbox panel">
       <div class="ptitle"><span data-icon="wrench"></span>SETTINGS<span class="r">SAVED AS YOU GO</span></div>
+      <div class="srow wide" id="socialRow"><span>SOCIAL FEATURES<small>FRIENDS, PARTIES, LOOKING FOR GROUP AND THE SOCIAL TAB</small></span><div class="seg3"><button data-social="1">ON</button><button data-social="0">OFF</button></div></div>
+      <div class="snote" id="socialNote">SOCIAL IS OFF: NO SOCIAL TAB, NO FRIENDS BUTTON AND NO PARTY PANELS. NOBODY CAN SEND YOU FRIEND REQUESTS, INVITES OR GROUP POP-UPS, AND THE APP DOESN'T CONTACT THE PARTY SERVER. YOUR FRIENDS LIST IS KEPT FOR WHEN YOU TURN IT BACK ON.</div>
       <div class="ptitle" style="margin-top:6px"><span data-icon="contract"></span>GAME FOLDERS<span class="r">WHERE STAR CITIZEN IS · ADD AS MANY AS YOU HAVE (LIVE, PTU, TECH-PREVIEW...) · FOR CONTRACTS AND YOUR KEYBINDS</span></div>
       <div class="srow wide"><input id="gameIn" class="pathbox" spellcheck="false" autocomplete="off" placeholder="TYPE A FOLDER AND PRESS ENTER TO ADD IT">
         <div class="seg3"><button data-game="browse">ADD FOLDER</button><button data-game="find">FIND</button><button data-game="reset">DEFAULT</button></div></div>
@@ -240,6 +247,8 @@
       <div class="srow"><span>CONTRACTS</span><div class="seg3" data-set="drawerAuto"><button data-v="on">OPEN ON NEW</button><button data-v="off">STAY CLOSED</button></div></div>
       <div class="srow"><span>SHOWING</span><div class="seg3" data-set="units"><button data-v="metric">M / M·S</button><button data-v="km">KM / KM·H</button></div></div>
       <div class="srow wide"><span>TABS<small>ON THE BAR · RIGHT-CLICK A TAB TO OPEN IT IN ITS OWN WINDOW</small></span><div class="seg3" id="tabPick"></div></div>
+      <div class="ptitle" style="margin-top:6px"><span data-icon="panels"></span>CUSTOMISE PANELS<span class="r">TURN A PANEL OFF AND THE REST OF THE PAGE GROWS INTO ITS SPACE · OR TAP EDIT PANELS AT THE TOP</span></div>
+      <div class="pnlset" id="panelPick"></div>
       <div class="ptitle" style="margin-top:6px"><span data-icon="light"></span>ACCENT COLOUR<span class="r">THE HOLOGRAM AND EVERY HIGHLIGHT · WARNINGS STAY AMBER AND RED</span></div>
       <div class="srow wide"><div class="accents" id="accents"></div>
         <label class="hexbox"><i id="hexDot"></i>#<input id="hexIn" maxlength="7" spellcheck="false" autocomplete="off"></label></div>
