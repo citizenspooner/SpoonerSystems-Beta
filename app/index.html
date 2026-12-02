@@ -65,23 +65,17 @@
       <div id="personal">
         <div class="ptitle"><span data-icon="person"></span>PERSONAL SYSTEMS<span class="r" data-k="pname"></span></div>
         <div class="ploc"><span data-icon="pin"></span><div class="path" data-k="loc">—</div></div>
-        <div class="vitalring">
+        <div class="pmid">
+          <div class="loadout" id="loadout"></div>
+          <div class="pholo" id="pilotHolo"><span class="pholo-st" data-k="pstance"></span></div>
+        </div>
+        <div class="pvit">
           <div class="ring"><svg viewBox="0 0 280 280" data-k="ringsvg"></svg><div class="c"><b class="num" data-k="health">—</b><span>HEALTH</span></div></div>
           <div class="hr">
             <div class="mini"><span>HEART RATE</span><span data-k="hrstate"></span></div>
             <div class="big num"><span data-k="hr">—</span><small>BPM</small></div>
-            <canvas id="ecg" width="560" height="180"></canvas>
           </div>
-        </div>
-        <div class="bdl" data-t="bdl">
-          <div class="mini"><span><span data-icon="drop"></span>DRUG LEVEL (BDL)</span><b class="num" data-k="bdl">—</b></div>
-          <div class="seg" data-seg="bdl" data-n="3"></div>
-          <div class="sub" data-k="bdlsub"></div>
-        </div>
-        <div class="envlist">
-          <div><span>STANCE</span><b data-k="stance">—</b></div>
-          <div><span>AUEC</span><b class="num" data-k="uec">—</b></div>
-          <div><span>CRIMESTAT</span><b class="num" data-k="crime">—</b></div>
+          <canvas id="ecg" width="560" height="140"></canvas>
         </div>
       </div>
     </section>
@@ -170,10 +164,26 @@
         <div class="ptitle"><span data-icon="power"></span>POWER MANAGEMENT<span class="r" data-k="pnote"></span><button class="preset" data-press="v_engineering_assignment_reset">RESET PRIORITY</button></div>
         <div class="prow" id="prow"></div>
       </section>
+      <div id="footRow">
+      <section id="pstatus" class="panel">
+        <div class="ptitle"><span data-icon="shield"></span>STATUS</div>
+        <div class="bdl" data-t="bdl">
+          <div class="mini"><span><span data-icon="drop"></span>DRUG LEVEL (BDL)</span><b class="num" data-k="bdl">—</b></div>
+          <div class="seg" data-seg="bdl" data-n="3"></div>
+          <div class="sub" data-k="bdlsub"></div>
+        </div>
+        <div class="envlist">
+          <div><span>STANCE</span><b data-k="stance">—</b></div>
+          <div><span>AUEC</span><b class="num" data-k="uec">—</b></div>
+          <div><span>CRIMESTAT</span><b class="num" data-k="crime">—</b></div>
+          <div><span>ARMISTICE</span><b data-k="parm">—</b></div>
+        </div>
+      </section>
       <section id="log" class="panel">
         <div class="ptitle" style="color:var(--amber)"><span data-icon="alert" style="color:var(--amber)"></span>EVENT LOG<span class="r" data-k="logn"></span></div>
         <ul id="logList"></ul>
       </section>
+      </div>
     </section>
     <section id="fleetView"></section>
     <aside id="drawer">
