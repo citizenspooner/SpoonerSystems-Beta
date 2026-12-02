@@ -5,7 +5,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.35 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.36 - for invited testers. Please don't share the files or the link.**
 
 Unofficial and fan-made: not affiliated with, endorsed or supported by Cloud
 Imperium or Corsair (please don't ask CIG support about it). Star Citizen(R),
@@ -161,13 +161,19 @@ it and restarts. Your settings are kept.
   (another PC, a reinstall) so they share one friends list. Tick **ORG** next to a friend,
   then switch the panel to **ORG** to see just your org's people; only you see
   those marks.
-- **Beacons** (SOCIAL > BEACON): call your friends for **medical help**,
-  **reinforcements** or **mining** help (breaking rocks); swipe or tap the arrows
-  for the next kind. A beacon starts a party if you're not in one, and goes to
-  all your friends (or just your ORG) who have switched that kind on; tapping
-  ACCEPT joins your party. People already in your party get it too (if they've
-  switched it on) and answer **ON MY WAY**, which tells you they're coming. It sends your name, where you are and your party
-  code. Getting beacons is **off** until you tick each kind you want.
+- **Beacons** (SOCIAL > BEACON): call for **medical help**, **reinforcements**,
+  **mining** help (breaking rocks) or **fuel**; swipe or tap the arrows for the
+  next kind. A beacon starts a party if you're not in one. **SEND TO** picks who
+  gets it: **ORG** or **FRIENDS** (the ones who've switched that kind on), or
+  **ALL**: your friends, plus anyone using Spooner Systems on **your game
+  server** who has switched on **ALSO FROM ANYONE ON MY SERVER**. Tapping ACCEPT
+  joins your party. People already in your party get it too (if they've
+  switched it on) and answer **ON MY WAY**, which tells you they're coming. It
+  sends your name, where you are and your party code. Getting beacons is
+  **off** until you tick each kind you want, and beacons from people who aren't
+  your friends also need that extra switch. While it's on, and when you send to
+  ALL, the app tells the party server which game server you're on (the id in
+  the game's log, never its address).
 - It reads the game's local telemetry and its `Game.log`. It only changes game
   files when you press **SWITCH ON TELEMETRY** or **ADD KEYBOARD KEYS**, and
   backs them up first.

@@ -121,7 +121,11 @@ It only sends something in these cases:
   friend code and friends list - without any sign-in name.
 - Beacons (SOCIAL > BEACON): when you send one, your player name, where you
   are and your party code go to your friends (or your ORG) who have switched
-  that kind of beacon on. Getting beacons is off until you switch it on.
+  that kind of beacon on; sent to ALL, also to anyone on your game server who
+  takes beacons from everyone there. Getting beacons is off until you switch
+  it on. While "also from anyone on my server" is on, and when you send to
+  ALL, the game server you're on (its id from the game's log, not its
+  address) goes to the party server.
 - Reports: only when you press SEND REPORT or SEND GAME CRASH (or say yes
   after a crash), the app's logs and settings, or the game's crash files, go
   to the developer (a private place only the developer can see), with your
