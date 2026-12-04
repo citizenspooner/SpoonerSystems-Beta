@@ -735,7 +735,7 @@ class DashForm : Form
         {
             if (m.Msg == 0x0020 && ((long)m.LParam & 0xFFFF) == 1)            // WM_SETCURSOR over the page
             {
-                Native.SetCursor(comp.Cursor); m.Result = new IntPtr(1); return;
+                Native.SetCursor(PageCursor()); m.Result = new IntPtr(1); return;
             }
             if ((m.Msg >= 0x0200 && m.Msg <= 0x020E) || m.Msg == 0x02A3)     // mouse, and WM_MOUSELEAVE
             {
@@ -745,6 +745,22 @@ class DashForm : Form
         }
         base.WndProc(ref m);
         if (m.Msg == WM_DISPLAYCHANGE || m.Msg == WM_DPICHANGED) Place();
+    }
+
+    // The page's cursor, or the arrow once its web view has gone. A window whose web
+    // view had been shut down still asked it on every mouse move, and each ask threw:
+    // hundreds of errors a second in app.log (Tomo_CC, report #25, 3 Dec). The first
+    // failure lets the web view go, so the window stops sending it the mouse too.
+    IntPtr PageCursor()
+    {
+        var c = comp;
+        if (c != null && !IsDisposed && !Disposing)
+        {
+            try { return c.Cursor; }
+            catch (InvalidOperationException) { comp = null; Log("web view gone, mouse no longer sent to it"); }
+            catch (Exception) { }
+        }
+        return Cursors.Default.Handle;
     }
 
     // while dragging an edge: between 16:9 and 32:9, and inside the size limits
@@ -1338,7 +1354,7 @@ class DashForm : Form
                 comp.CursorChanged += delegate
                 {
                     Native.POINT c;
-                    if (Native.GetCursorPos(out c) && Bounds.Contains(c.X, c.Y)) Native.SetCursor(comp.Cursor);
+                    if (Native.GetCursorPos(out c) && Bounds.Contains(c.X, c.Y)) Native.SetCursor(PageCursor());
                 };
                 ctl = comp;
                 Log("drawing through DirectComposition - the page cannot take focus");
