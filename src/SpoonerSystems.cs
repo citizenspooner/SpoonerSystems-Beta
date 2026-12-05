@@ -630,7 +630,10 @@ class DashForm : Form
     readonly Dictionary<string, DashForm> pops = new Dictionary<string, DashForm>();
     bool closingSolo;                          // closed by the person (not by the app quitting)
     bool Solo { get { return solo.Length > 0; } }
-    static readonly string[] TABS = { "suit", "flight", "ground", "mfd", "fleet" };
+    static readonly string[] TABS = { "suit", "flight", "ground", "mfd", "fleet", "org" };
+    // one org's page in its own window (5 Dec): solo "org:<id>", opened by a right-click on an org anywhere
+    static bool IsOrgWin(string s) { return s != null && s.StartsWith("org:"); }
+    static string SoloQuery(string s) { return IsOrgWin(s) ? "org&org=" + Uri.EscapeDataString(s.Substring(4)) : s; }
 
     public DashForm() : this("", null, null) { }
 
@@ -1067,7 +1070,7 @@ class DashForm : Form
         if (!placed && Solo && !(cfg.winW > 0 && cfg.winH > 0))
         {
             placed = true;
-            int w = Math.Min(1280, wa.Width - 80), h = Math.Min(720, wa.Height - 80), n = Array.IndexOf(TABS, solo);
+            int w = Math.Min(IsOrgWin(solo) ? 1440 : 1280, wa.Width - 80), h = Math.Min(IsOrgWin(solo) ? 860 : 720, wa.Height - 80), n = IsOrgWin(solo) ? TABS.Length + (owner != null ? owner.pops.Count % 5 : 0) : Array.IndexOf(TABS, solo);
             Bounds = new Rectangle(wa.Left + (wa.Width - w) / 2 + 30 * n, wa.Top + (wa.Height - h) / 2 + 30 * n, w, h);
             Remember();
         }
@@ -1434,6 +1437,8 @@ class DashForm : Form
             else if (msg.Contains("\"type\":\"byedone\"")) { if (Solo) { if (owner != null && !owner.IsDisposed) owner.BeginInvoke((Action)owner.ByeDone); } else BeginInvoke((Action)ByeDone); }
             else if (msg.Contains("\"type\":\"quit\"")) { if (Solo) BeginInvoke((Action)CloseSolo); else { Log("closed from the X"); BeginInvoke((Action)Quit); } }
             else if (msg.Contains("\"type\":\"popout\"") && !Solo) { string m3 = msg; BeginInvoke((Action)delegate { PopOut(TabFrom(m3)); }); }
+            // an org window asked for from a solo window (the ORG tab popped out, SOCIAL's cards): the main window opens it
+            else if (msg.Contains("\"type\":\"popout\"") && Solo) { string m3 = msg; if (owner != null && !owner.IsDisposed) owner.BeginInvoke((Action)delegate { string t = TabFrom(m3); if (IsOrgWin(t)) owner.PopOut(t); }); }
             else if (msg.Contains("\"type\":\"keys\"")) { bool on = msg.Contains("\"on\":true"); BeginInvoke((Action)delegate { TakeKeys(on); }); }
             else if (msg.Contains("\"type\":\"drag\"")) BeginInvoke((Action)BeginMove);
             else if (msg.Contains("\"type\":\"fill\"")) BeginInvoke((Action)ToggleFill);
@@ -1446,9 +1451,13 @@ class DashForm : Form
         core.NewWindowRequested += delegate (object s, CoreWebView2NewWindowRequestedEventArgs e) { e.Handled = true; };
         // a page load that failed (the page reloaded itself while the service was
         // restarting, 28 Nov) would leave an error page on the Edge: try again
+        // A pop-out loaded twice: its STARTING screen was cut short by the real page at once,
+        // reported as a failure (ConnectionAborted), and the retry loaded the page again 2 s later
+        core.NavigationStarting += delegate (object s, CoreWebView2NavigationStartingEventArgs e) { lastNav = e.NavigationId; if ((e.Uri ?? "").StartsWith("data:")) waitNavs.Add(e.NavigationId); };
         core.NavigationCompleted += delegate (object s, CoreWebView2NavigationCompletedEventArgs e)
         {
             if (e.IsSuccess) { TellHost(); if (!Solo) TellPopped(); return; }
+            if (waitNavs.Remove(e.NavigationId) || e.NavigationId != lastNav) return;   // a STARTING / waiting screen, or replaced by a newer load: not a failure
             Log("page did not load (" + e.WebErrorStatus + ") - trying again in 2 s");
             StopRetry();
             var t = retry = new System.Windows.Forms.Timer { Interval = 2000 };
@@ -1473,7 +1482,7 @@ class DashForm : Form
 
     void Go()
     {
-        if (Solo && ServiceUp()) { core.Navigate(URL + "?solo=" + solo + "&host=window"); return; }
+        if (Solo && ServiceUp()) { core.Navigate(URL + "?solo=" + SoloQuery(solo) + "&host=window"); return; }
         if (ServiceUp()) { core.Navigate(URL + (Windowed ? "?host=window" : "")); return; }
         core.NavigateToString(Waiting("THE DASHBOARD SERVICE IS NOT RUNNING - SEE data" + (char)92 + "app.log"));
         // keep looking: the page comes back by itself once the service is up again
@@ -1775,7 +1784,8 @@ class DashForm : Form
     // ------------------------------------------------------------ tabs in their own windows
     static string TabName(string t)
     {
-        switch (t) { case "suit": return "On Foot"; case "flight": return "Flight"; case "ground": return "Ground"; case "mfd": return "MFD"; case "fleet": return "Social"; }
+        switch (t) { case "suit": return "On Foot"; case "flight": return "Flight"; case "ground": return "Ground"; case "mfd": return "MFD"; case "fleet": return "Social"; case "org": return "Org"; }
+        if (IsOrgWin(t)) return "Org";
         return t;
     }
 
@@ -1784,7 +1794,12 @@ class DashForm : Form
         try
         {
             var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(msg);
-            object t; if (d.TryGetValue("tab", out t) && t != null && Array.IndexOf(TABS, t.ToString()) >= 0) return t.ToString();
+            object t; if (d.TryGetValue("tab", out t) && t != null && Array.IndexOf(TABS, t.ToString()) >= 0)
+            {
+                object o;   // an org's own window: tab "org" with its id (letters, digits, - and _ only)
+                if (t.ToString() == "org" && d.TryGetValue("org", out o) && o != null && System.Text.RegularExpressions.Regex.IsMatch(o.ToString(), "^[A-Za-z0-9_-]{1,40}$")) return "org:" + o;
+                return t.ToString();
+            }
         }
         catch { }
         return null;
@@ -1864,6 +1879,8 @@ class DashForm : Form
     }
 
     System.Windows.Forms.Timer retry;          // trying a failed page load again
+    ulong lastNav;                             // the newest page load started: an older one cut short by it isn't a failure
+    readonly HashSet<ulong> waitNavs = new HashSet<ulong>();   // the app's own waiting screens (NavigateToString)
     void StopRetry() { if (retry != null) { retry.Stop(); retry.Dispose(); retry = null; } }
     protected override void OnFormClosed(FormClosedEventArgs e) { StopRetry(); base.OnFormClosed(e); }
 

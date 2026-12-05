@@ -10,7 +10,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.43 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.44 - for invited testers. Please don't share the files or the link.**
 
 Unofficial and fan-made: not affiliated with, endorsed or supported by Cloud
 Imperium or Corsair (please don't ask CIG support about it). Star Citizen(R),
@@ -129,10 +129,14 @@ out of focus.
     person joins.
 - **Player cards**: tap a player's name (friends list, LOOKING FOR GROUP, the
   party, an org's members) for their card: their org and how it stands with
-  yours, friends you share, ADD FRIEND, INVITE TO PARTY, BLOCK and REPORT.
+  yours (and the org they're in as an affiliate, under it), friends you share, ADD FRIEND, INVITE TO PARTY, BLOCK and REPORT.
   Blocking someone hides you, and your groups, from each other.
 - **ORG tab** (new, an early test; needs the Twitch sign-in): make an org, or
-  find one and join it. You can be in one main org and one affiliate.
+  find one and join it. You can be in one main org and one affiliate. Someone
+  who joined an org as their second one shows **AFFILIATE** by their rank.
+  - **Right-click an org** (a card in the browser, a DIPLOMACY row, your orgs
+    along the top, the org on a player card) and pick **OPEN ... IN ITS OWN
+    WINDOW** for its page and members in a window of their own.
   - **FIND OR CREATE**: browse orgs by activity, region, language, play times
     and size, or search for a member. **MEMBERS** opens a public org's page with
     who's in it. Join, apply with a short message, or wait for an invite.
@@ -148,6 +152,7 @@ out of focus.
   - **DIPLOMACY**: ally with another org (both must agree) or mark one
     hostile. Their tag shows by players' names: green for allies, red for
     hostile. Allied orgs see each other's ops and can join them as guests.
+    **SEE** (or the org's name) opens an org's page.
   - **ORG BEACON** and **ORG LFG**: a beacon to everyone in your org, or a
     group only your org sees.
 
