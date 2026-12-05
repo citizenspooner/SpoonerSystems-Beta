@@ -108,8 +108,9 @@ It only sends something in these cases:
   in a party or have opened + ADD A FRIEND, the party server knows you are
   online, so your friends can see it and invite you, and someone with your
   friend code can send you a friend request (you choose whether to accept). It holds your name and a friend code made from the
-  app's own random ID. APPEAR OFFLINE hides you. Your friends list and ORG
-  marks stay on your PC.
+  app's own random ID. APPEAR OFFLINE hides you. Your friends list stays on
+  your PC. A friend request to someone who is offline waits on the party
+  server for up to 2 days.
 - Signing in (optional, Settings > ACCOUNT): if you sign in with Twitch, the
   party server keeps your Twitch user number and display name, your friend
   code and your friends list (friend codes and names), so the list follows
@@ -120,12 +121,30 @@ It only sends something in these cases:
   (Settings > MOVE TO A NEW APP) keeps the same on the party server - your
   friend code and friends list - without any sign-in name.
 - Beacons (SOCIAL > BEACON): when you send one, your player name, where you
-  are and your party code go to your friends (or your ORG) who have switched
+  are and your party code go to your friends (or your org: your friends in it,
+  or everyone in it if your rank may send org beacons) who have switched
   that kind of beacon on; sent to ALL, also to anyone on your game server who
   takes beacons from everyone there. Getting beacons is off until you switch
   it on. While "also from anyone on my server" is on, and when you send to
   ALL, the game server you're on (its id from the game's log, not its
   address) goes to the party server.
+- Looking for group (SOCIAL > LOOKING FOR GROUP): a group you create (its
+  activity, message, size, roles, time, game build and your name) is kept on
+  the party server until it closes - when you close it, or after a day with
+  no activity - and shown to everyone, or only to your friends or your org if
+  you pick that. Who applied and who is in it is kept with it. Group chat is
+  never written to disk.
+- Orgs (ORG tab, needs the Twitch sign-in): an org you create or join is kept
+  on the party server: its name, tag and page, its members (name, rank, role,
+  when they joined), applications and their messages, invites, bans, its
+  activity log, its ops and who is going, and which orgs it is allied with or
+  has marked hostile. A PUBLIC org's member list can be seen by anyone signed
+  in (a member can hide themselves from it); a PRIVATE org's only by its
+  members and the players it invited. Leaving an org takes you out of it.
+- Player cards, blocking and reporting: tapping a player's name shows their
+  name, org and the friends you share. Who you block (by their friend code)
+  is kept on the party server so it works on every PC. Reporting a player or
+  a group sends the report and its reason to the developer.
 - Reports: only when you press SEND REPORT or SEND GAME CRASH (or say yes
   after a crash), the app's logs and settings, or the game's crash files, go
   to the developer (a private place only the developer can see), with your
@@ -133,8 +152,10 @@ It only sends something in these cases:
 - Updates: the app asks GitHub whether there's a new version, and downloads
   it from GitHub when you press INSTALL.
 - The dash loads its 3D library from a public code host (jsDelivr).
-Apart from signed-in accounts and the counts (above), the party server keeps nothing on disk:
-parties and online status exist only while people are connected. Game logs can hold other players' names; if you
+Apart from what is listed above (signed-in accounts, waiting friend
+requests, looking-for-group groups, orgs, blocks and the counts), the party
+server keeps nothing on disk: parties and online status exist only while
+people are connected. Game logs can hold other players' names; if you
 share screenshots or files from Spooner Systems, what's in them is yours to
 look after.
 

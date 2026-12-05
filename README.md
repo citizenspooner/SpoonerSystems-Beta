@@ -10,7 +10,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.42 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.43 - for invited testers. Please don't share the files or the link.**
 
 Unofficial and fan-made: not affiliated with, endorsed or supported by Cloud
 Imperium or Corsair (please don't ask CIG support about it). Star Citizen(R),
@@ -84,7 +84,7 @@ out of focus.
 
 ## Using it
 
-- **Tabs**: ON FOOT, FLIGHT, GROUND, MFD, SOCIAL. **AUTO SWITCH** follows what you're doing.
+- **Tabs**: ON FOOT, FLIGHT, GROUND, MFD, SOCIAL, ORG. **AUTO SWITCH** follows what you're doing.
   - **Right-click a tab** and pick **OPEN ... IN ITS OWN WINDOW** to have that tab
     in a window of its own (move it, resize it, pin it on top, close it with its
     X). While it's out it leaves the tab bar; closing the window puts it back.
@@ -127,6 +127,29 @@ out of focus.
     beside you.
   - With no game running, the tab plays a made-up demo party until a real
     person joins.
+- **Player cards**: tap a player's name (friends list, LOOKING FOR GROUP, the
+  party, an org's members) for their card: their org and how it stands with
+  yours, friends you share, ADD FRIEND, INVITE TO PARTY, BLOCK and REPORT.
+  Blocking someone hides you, and your groups, from each other.
+- **ORG tab** (new, an early test; needs the Twitch sign-in): make an org, or
+  find one and join it. You can be in one main org and one affiliate.
+  - **FIND OR CREATE**: browse orgs by activity, region, language, play times
+    and size, or search for a member. **MEMBERS** opens a public org's page with
+    who's in it. Join, apply with a short message, or wait for an invite.
+  - In your org: **MEMBERS**, **APPLICATIONS**, **RANKS & PERMISSIONS** (the
+    leader decides what each rank may do), **BANS**, and the **ORG PAGE**
+    (what others see, and whether the org is **PUBLIC** - in the browser, anyone
+    can see who's in it - or **PRIVATE**: members only, join by invite).
+  - **CALENDAR**: post ops with roles. Say GOING, MAYBE or CAN'T MAKE IT, or
+    join the **STANDBY** line for a full role and move up when a spot opens.
+    Everyone going gets a pop-up 15 minutes before, and a party is started for
+    them then (**OP PARTY**). **OPEN SPOTS TO LFG** posts the empty spots as a
+    LOOKING FOR GROUP group.
+  - **DIPLOMACY**: ally with another org (both must agree) or mark one
+    hostile. Their tag shows by players' names: green for allies, red for
+    hostile. Allied orgs see each other's ops and can join them as guests.
+  - **ORG BEACON** and **ORG LFG**: a beacon to everyone in your org, or a
+    group only your org sees.
 
 ## Updates
 
@@ -162,20 +185,21 @@ it and restarts. Your settings are kept.
   its leader gets asked and lets you in or not), and the party sees who joined.
   The **+** next to FRIENDS shows your friend code, and sends a request by
   someone else's. Settings > **MOVE TO A NEW APP** links two copies of the app
-  (another PC, a reinstall) so they share one friends list. Tick **ORG** next to a friend,
-  then switch the panel to **ORG** to see just your org's people; only you see
-  those marks.
+  (another PC, a reinstall) so they share one friends list. Friends in your org
+  show its tag by their name, and the panel's **ORG** view lists just them.
 - **Beacons** (SOCIAL > BEACON): call for **medical help**, **reinforcements**,
   **mining** help (breaking rocks) or **fuel**; swipe or tap the arrows for the
   next kind. A beacon starts a party if you're not in one. **SEND TO** picks who
-  gets it: **ORG** or **FRIENDS** (the ones who've switched that kind on), or
+  gets it: **ORG** (everyone in your org if your rank may send org beacons,
+  otherwise your friends in it) or **FRIENDS** (the ones who've switched that
+  kind on), or
   **ALL**: your friends, plus anyone using Spooner Systems on **your game
   server** who has switched on **ALSO FROM ANYONE ON MY SERVER**. Tapping ACCEPT
   joins your party. People already in your party get it too (if they've
   switched it on) and answer **ON MY WAY**, which tells you they're coming. It
   sends your name, where you are and your party code. Getting beacons is
   **off** until you tick each kind you want, and beacons from people who aren't
-  your friends also need that extra switch. While it's on, and when you send to
+  your friends or in your org also need that extra switch. While it's on, and when you send to
   ALL, the app tells the party server which game server you're on (the id in
   the game's log, never its address).
 - It reads the game's local telemetry and its `Game.log`. It only changes game
