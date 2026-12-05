@@ -10,7 +10,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.44 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.45 - for invited testers. Please don't share the files or the link.**
 
 Unofficial and fan-made: not affiliated with, endorsed or supported by Cloud
 Imperium or Corsair (please don't ask CIG support about it). Star Citizen(R),
@@ -144,6 +144,9 @@ out of focus.
     leader decides what each rank may do), **BANS**, and the **ORG PAGE**
     (what others see, and whether the org is **PUBLIC** - in the browser, anyone
     can see who's in it - or **PRIVATE**: members only, join by invite).
+  - **Roles**: ranks with **SET ROLES** (the top 3 to begin with) give members
+    their role (SET ROLE... on a member) and can add the org's own roles, up
+    to 12, under RANKS & PERMISSIONS. Your officers set your role.
   - **CALENDAR**: post ops with roles. Say GOING, MAYBE or CAN'T MAKE IT, or
     join the **STANDBY** line for a full role and move up when a spot opens.
     Everyone going gets a pop-up 15 minutes before, and a party is started for
