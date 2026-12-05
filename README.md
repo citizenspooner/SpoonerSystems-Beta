@@ -10,7 +10,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.45 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.46 - for invited testers. Please don't share the files or the link.**
 
 Unofficial and fan-made: not affiliated with, endorsed or supported by Cloud
 Imperium or Corsair (please don't ask CIG support about it). Star Citizen(R),
@@ -156,6 +156,9 @@ out of focus.
     hostile. Their tag shows by players' names: green for allies, red for
     hostile. Allied orgs see each other's ops and can join them as guests.
     **SEE** (or the org's name) opens an org's page.
+  - **Tap an org's name** wherever it shows (the browser, invites, a player
+    card) to open its page. In the browser, the leader's name opens their
+    player card.
   - **ORG BEACON** and **ORG LFG**: a beacon to everyone in your org, or a
     group only your org sees.
 
