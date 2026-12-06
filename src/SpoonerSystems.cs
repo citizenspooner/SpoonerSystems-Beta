@@ -633,7 +633,18 @@ class DashForm : Form
     static readonly string[] TABS = { "suit", "flight", "ground", "mfd", "fleet", "org" };
     // one org's page in its own window (5 Dec): solo "org:<id>", opened by a right-click on an org anywhere
     static bool IsOrgWin(string s) { return s != null && s.StartsWith("org:"); }
-    static string SoloQuery(string s) { return IsOrgWin(s) ? "org&org=" + Uri.EscapeDataString(s.Substring(4)) : s; }
+    // one panel or one MFD page in its own small window: solo "panel:<id>" or "mfd:<page>".
+    // The page sends the box's size (panelsize); the window keeps that shape, from half to twice the size.
+    static readonly System.Text.RegularExpressions.Regex PANEL_KEY = new System.Text.RegularExpressions.Regex("^(panel|mfd):[a-z0-9_]{1,20}$");
+    static bool IsPanelWin(string s) { return s != null && PANEL_KEY.IsMatch(s); }
+    const double PANEL_MIN = 0.5, PANEL_MAX = 2.0;
+    double natW, natH;                         // the box's size in screen pixels, at 1x
+    static string SoloQuery(string s)
+    {
+        if (IsOrgWin(s)) return "org&org=" + Uri.EscapeDataString(s.Substring(4));
+        if (IsPanelWin(s)) return s.StartsWith("mfd:") ? "panel&mfd=" + s.Substring(4) : "panel&panel=" + s.Substring(6);
+        return s;
+    }
 
     public DashForm() : this("", null, null) { }
 
@@ -665,7 +676,7 @@ class DashForm : Form
         Text = Solo ? cfg.name + " - " + TabName(solo) : cfg.name;
         if (Windowed)
         {
-            MinimumSize = Solo ? new Size(SOLO_MIN_W, SOLO_MIN_H) : new Size(MIN_W, MIN_H);
+            MinimumSize = IsPanelWin(solo) ? new Size(60, 40) : Solo ? new Size(SOLO_MIN_W, SOLO_MIN_H) : new Size(MIN_W, MIN_H);
             TopMost = cfg.pinned;
         }
         FormBorderStyle = FormBorderStyle.None;
@@ -699,7 +710,7 @@ class DashForm : Form
             // a floating window can be minimised and filled from the taskbar. No WS_SYSMENU: with one,
             // Windows checks its Size item, which a borderless window has switched off, and refuses to
             // resize from the edges. Close from the taskbar is handled in WndProc instead.
-            if (Windowed) cp.Style |= 0x00020000 | 0x00010000;   // WS_MINIMIZEBOX | WS_MAXIMIZEBOX
+            if (Windowed) cp.Style |= 0x00020000 | (IsPanelWin(solo) ? 0 : 0x00010000);   // WS_MINIMIZEBOX | WS_MAXIMIZEBOX (a panel's window never fills the screen)
             return cp;
         }
     }
@@ -772,6 +783,17 @@ class DashForm : Form
     {
         var r = (Native.RECT)Marshal.PtrToStructure(m.LParam, typeof(Native.RECT));
         int edge = (int)m.WParam;
+        if (IsPanelWin(solo) && natW > 0 && natH > 0)  // a panel's window: the box's shape, half to twice its size
+        {
+            double a = natW / natH, pw = r.Right - r.Left, ph = r.Bottom - r.Top;
+            if (edge == 3 || edge == 6) pw = ph * a;    // top or bottom: the height leads
+            pw = Clamp(pw, natW * PANEL_MIN, natW * PANEL_MAX);
+            int pwi = (int)Math.Round(pw), phi = (int)Math.Round(pw / a);
+            if (edge == 1 || edge == 4 || edge == 7) r.Left = r.Right - pwi; else r.Right = r.Left + pwi;
+            if (edge == 3 || edge == 4 || edge == 5) r.Top = r.Bottom - phi; else r.Bottom = r.Top + phi;
+            Marshal.StructureToPtr(r, m.LParam, false);
+            return;
+        }
         if (Solo)                                       // a solo window: any shape, not too small
         {
             if (r.Right - r.Left < SOLO_MIN_W) { if (edge == 1 || edge == 4 || edge == 7) r.Left = r.Right - SOLO_MIN_W; else r.Right = r.Left + SOLO_MIN_W; }
@@ -1067,6 +1089,12 @@ class DashForm : Form
     void PlaceWindow()
     {
         Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+        if (!placed && IsPanelWin(solo) && !(cfg.winW > 0 && cfg.winH > 0))
+        {
+            placed = true;                              // its real size comes with the page's panelsize
+            int w = natW > 0 ? (int)natW : 360, h = natH > 0 ? (int)natH : 200, n = owner != null ? owner.pops.Count % 8 : 0;
+            Bounds = new Rectangle(wa.Left + (wa.Width - w) / 2 + 30 * n, wa.Top + (wa.Height - h) / 2 + 30 * n, w, h);
+        }
         if (!placed && Solo && !(cfg.winW > 0 && cfg.winH > 0))
         {
             placed = true;
@@ -1438,9 +1466,10 @@ class DashForm : Form
             else if (msg.Contains("\"type\":\"quit\"")) { if (Solo) BeginInvoke((Action)CloseSolo); else { Log("closed from the X"); BeginInvoke((Action)Quit); } }
             else if (msg.Contains("\"type\":\"popout\"") && !Solo) { string m3 = msg; BeginInvoke((Action)delegate { PopOut(TabFrom(m3)); }); }
             // an org window asked for from a solo window (the ORG tab popped out, SOCIAL's cards): the main window opens it
-            else if (msg.Contains("\"type\":\"popout\"") && Solo) { string m3 = msg; if (owner != null && !owner.IsDisposed) owner.BeginInvoke((Action)delegate { string t = TabFrom(m3); if (IsOrgWin(t)) owner.PopOut(t); }); }
+            else if (msg.Contains("\"type\":\"popout\"") && Solo) { string m3 = msg; if (owner != null && !owner.IsDisposed) owner.BeginInvoke((Action)delegate { string t = TabFrom(m3); if (IsOrgWin(t) || IsPanelWin(t)) owner.PopOut(t); }); }
             else if (msg.Contains("\"type\":\"keys\"")) { bool on = msg.Contains("\"on\":true"); BeginInvoke((Action)delegate { TakeKeys(on); }); }
             else if (msg.Contains("\"type\":\"drag\"")) BeginInvoke((Action)BeginMove);
+            else if (msg.Contains("\"type\":\"panelsize\"")) { string m5 = msg; BeginInvoke((Action)delegate { PanelSize(m5); }); }
             else if (msg.Contains("\"type\":\"fill\"")) BeginInvoke((Action)ToggleFill);
             else if (msg.Contains("\"type\":\"update-apply\"")) BeginInvoke((Action)ApplyUpdate);
             else if (msg.Contains("\"type\":\"pin\"")) { bool on = msg.Contains("\"on\":true"); BeginInvoke((Action)delegate { SetPin(on); }); }
@@ -1786,6 +1815,7 @@ class DashForm : Form
     {
         switch (t) { case "suit": return "On Foot"; case "flight": return "Flight"; case "ground": return "Ground"; case "mfd": return "MFD"; case "fleet": return "Social"; case "org": return "Org"; }
         if (IsOrgWin(t)) return "Org";
+        if (IsPanelWin(t)) return t.StartsWith("mfd:") ? "MFD" : "Panel";
         return t;
     }
 
@@ -1794,7 +1824,14 @@ class DashForm : Form
         try
         {
             var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(msg);
-            object t; if (d.TryGetValue("tab", out t) && t != null && Array.IndexOf(TABS, t.ToString()) >= 0)
+            object t;
+            if (d.TryGetValue("tab", out t) && t != null && t.ToString() == "panel")      // a panel or an MFD page (6 Dec)
+            {
+                object o; string k = null;
+                if (d.TryGetValue("mfd", out o) && o != null) k = "mfd:" + o; else if (d.TryGetValue("panel", out o) && o != null) k = "panel:" + o;
+                return IsPanelWin(k) ? k : null;
+            }
+            if (d.TryGetValue("tab", out t) && t != null && Array.IndexOf(TABS, t.ToString()) >= 0)
             {
                 object o;   // an org's own window: tab "org" with its id (letters, digits, - and _ only)
                 if (t.ToString() == "org" && d.TryGetValue("org", out o) && o != null && System.Text.RegularExpressions.Regex.IsMatch(o.ToString(), "^[A-Za-z0-9_-]{1,40}$")) return "org:" + o;
@@ -1838,6 +1875,34 @@ class DashForm : Form
 
     void CloseSolo() { closingSolo = true; Close(); }
 
+    // a panel's window: the page says how big its box is (CSS pixels, and the screen's scale). The window
+    // takes that shape at the same scale as before - 1x the first time - kept between half and twice.
+    void PanelSize(string msg)
+    {
+        if (!IsPanelWin(solo) || IsDisposed) return;
+        try
+        {
+            var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(msg);
+            double w = Convert.ToDouble(d["w"]), h = Convert.ToDouble(d["h"]), dpr = d.ContainsKey("dpr") ? Convert.ToDouble(d["dpr"]) : 1;
+            if (w < 20 || h < 20 || w > 4000 || h > 3000) return;
+            dpr = Clamp(dpr, 0.5, 4);
+            double oldW = natW;
+            bool saved = cfg.winW > 0 && cfg.winH > 0;
+            natW = w * dpr; natH = h * dpr;
+            object o;
+            if (d.TryGetValue("name", out o) && o != null && o.ToString().Length > 0 && o.ToString().Length <= 40)
+                Text = cfg.name + " - " + System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(o.ToString().ToLowerInvariant());
+            if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
+            double k = oldW > 0 && saved ? Width / oldW : saved ? Width / natW : 1;          // the scale it was at
+            k = Clamp(k, PANEL_MIN, PANEL_MAX);
+            int iw = (int)Math.Round(natW * k), ih = (int)Math.Round(natH * k);
+            if (iw != Width || ih != Height) Size = new Size(iw, ih);
+            Remember();
+            Log("panel window " + solo + ": " + iw + "x" + ih + " (" + k.ToString("0.00") + "x)");
+        }
+        catch { }
+    }
+
     // where each tab's window was, whether it's kept on top, and whether it was open: data\popouts.json
     string PopsPath { get { return Path.Combine(data, "popouts.json"); } }
     Dictionary<string, object> ReadPops()
@@ -1859,7 +1924,7 @@ class DashForm : Form
         foreach (var kv in ReadPops())
         {
             var e = kv.Value as Dictionary<string, object>; object o;
-            if (e != null && e.TryGetValue("open", out o) && o is bool && (bool)o && Array.IndexOf(TABS, kv.Key) >= 0) list.Add(kv.Key);
+            if (e != null && e.TryGetValue("open", out o) && o is bool && (bool)o && (Array.IndexOf(TABS, kv.Key) >= 0 || IsPanelWin(kv.Key))) list.Add(kv.Key);
         }
         return list;
     }
@@ -1870,11 +1935,14 @@ class DashForm : Form
         cfg.winX = e.TryGetValue("x", out o) && o is int ? (int)o : 0; cfg.winY = e.TryGetValue("y", out o) && o is int ? (int)o : 0;
         cfg.winW = e.TryGetValue("w", out o) && o is int ? (int)o : 0; cfg.winH = e.TryGetValue("h", out o) && o is int ? (int)o : 0;
         cfg.pinned = !(e.TryGetValue("pinned", out o) && o is bool) || (bool)o;           // kept on top unless unpinned
+        object o2;
+        if (IsPanelWin(solo) && e.TryGetValue("nw", out o) && o is int && e.TryGetValue("nh", out o2) && o2 is int) { natW = (int)o; natH = (int)o2; }
     }
     void SavePop()
     {
         var all = ReadPops(); var e = PopEntry(all, solo);
         e["x"] = cfg.winX; e["y"] = cfg.winY; e["w"] = cfg.winW; e["h"] = cfg.winH; e["pinned"] = cfg.pinned;
+        if (IsPanelWin(solo) && natW > 0) { e["nw"] = (int)Math.Round(natW); e["nh"] = (int)Math.Round(natH); }
         WritePops(all);
     }
 

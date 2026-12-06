@@ -10,7 +10,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.46 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.47 - for invited testers. Please don't share the files or the link.**
 
 Unofficial and fan-made: not affiliated with, endorsed or supported by Cloud
 Imperium or Corsair (please don't ask CIG support about it). Star Citizen(R),
@@ -88,6 +88,11 @@ out of focus.
   - **Right-click a tab** and pick **OPEN ... IN ITS OWN WINDOW** to have that tab
     in a window of its own (move it, resize it, pin it on top, close it with its
     X). While it's out it leaves the tab bar; closing the window puts it back.
+  - **Right-click a panel** (HYDRATION, VELOCITY, POWER, the EVENT LOG...) or an
+    **MFD** for that one panel in a small window of its own. Drag it to move it,
+    drag an edge to resize it (from half to twice its size; it keeps its
+    shape), and use the pin and X in its corner. The MFD tab always keeps four
+    MFDs: the screen that showed a page you popped out moves on to another one.
   - Settings > **TABS** turns tabs you don't use off the bar.
 - **Cockpit lock**: stops accidental clicks. To unlock with the mouse,
   **hold** the lock button for a second.
@@ -131,7 +136,7 @@ out of focus.
   party, an org's members) for their card: their org and how it stands with
   yours (and the org they're in as an affiliate, under it), friends you share, ADD FRIEND, INVITE TO PARTY, BLOCK and REPORT.
   Blocking someone hides you, and your groups, from each other.
-- **ORG tab** (new, an early test; needs the Twitch sign-in): make an org, or
+- **ORG tab** (new, an early test; needs a Twitch or Discord sign-in): make an org, or
   find one and join it. You can be in one main org and one affiliate. Someone
   who joined an org as their second one shows **AFFILIATE** by their rank.
   - **Right-click an org** (a card in the browser, a DIPLOMACY row, your orgs
@@ -184,9 +189,12 @@ it and restarts. Your settings are kept.
   bottom right of every other tab): in a party, tap someone's name and choose
   ADD FRIEND; once they accept, you see when each other is online and can
   invite each other straight to a party. Your friends list is kept on your PC,
-  unless you **sign in with Twitch** (asked once at the start, or Settings >
-  ACCOUNT): then it's kept with your account and comes back on another PC or
-  after a reinstall.
+  unless you **sign in with Twitch or Discord** (asked once at the start, or
+  Settings > ACCOUNT): then it's kept with your account and comes back on
+  another PC or after a reinstall. Signing in with the other one too links them:
+  one friends list and org, and either sign-in gets you to it (the app asks
+  first). Everyone is shown by their Star Citizen name; a sign-in only shows
+  as a Twitch or Discord mark.
   While the app is open and you have a friend (or are in a party), it stays
   connected to the party server so friends can see you're online and invite
   you; nothing is kept there. **APPEAR OFFLINE** in the FRIENDS panel hides
