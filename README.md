@@ -10,7 +10,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.47 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.48 - for invited testers. Please don't share the files or the link.**
 
 Unofficial and fan-made: not affiliated with, endorsed or supported by Cloud
 Imperium or Corsair (please don't ask CIG support about it). Star Citizen(R),
@@ -104,6 +104,19 @@ out of focus.
   - **ADD KEYBOARD KEYS FOR THE REST** gives any action without a keyboard key
     a spare one. It only changes your keybind file with the game closed, and
     backs it up first.
+- **KEYBINDS tab** (new): every action in the game, with your binds beside the
+  game's defaults.
+  - Search by name or key, or press **PRESS TO FIND** and press a key, mouse
+    button or stick button to see what it does. **CLASHES** shows keys doing
+    two things at once.
+  - Click a keyboard, mouse or stick cell and press to bind it. Axes ask you to
+    confirm. It only saves with the game closed, keeps a backup of every
+    change, and **PUT THESE BACK** returns your binds to how it first found them.
+    Changes you make in the game's own controls menu show here when you leave it.
+  - **YOUR DEVICES**: your sticks and pedals. Press a button or move an axis
+    and every row using it lights up. Click a device to see only its binds.
+  - **PROFILES**: save your binds to give to friends (**SHARE**), and load
+    someone else's, either replacing yours or adding to them.
 - **Layout**: hold a tab, tile or panel title for half a second, then drag it
   onto another to swap them. Settings > Layout puts everything back.
 - **MFD tab**: pick the page for each screen from its name at the bottom.

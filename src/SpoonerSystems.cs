@@ -630,7 +630,7 @@ class DashForm : Form
     readonly Dictionary<string, DashForm> pops = new Dictionary<string, DashForm>();
     bool closingSolo;                          // closed by the person (not by the app quitting)
     bool Solo { get { return solo.Length > 0; } }
-    static readonly string[] TABS = { "suit", "flight", "ground", "mfd", "fleet", "org" };
+    static readonly string[] TABS = { "suit", "flight", "ground", "mfd", "fleet", "org", "keys" };
     // one org's page in its own window (5 Dec): solo "org:<id>", opened by a right-click on an org anywhere
     static bool IsOrgWin(string s) { return s != null && s.StartsWith("org:"); }
     // one panel or one MFD page in its own small window: solo "panel:<id>" or "mfd:<page>".
@@ -1785,7 +1785,8 @@ class DashForm : Form
             object o; if (!d.TryGetValue("url", out o) || o == null) return null;
             Uri u; if (!Uri.TryCreate(o.ToString(), UriKind.Absolute, out u)) return null;
             string h = u.Host.ToLowerInvariant();
-            if (u.Scheme == "https" && (h == "id.twitch.tv" || h == "party.citizenspooner.com")) return u.AbsoluteUri;
+            // discord.com too (6 Dec): 0.1.47 dropped Discord sign-in links, so the party server sends them by way of itself
+            if (u.Scheme == "https" && (h == "id.twitch.tv" || h == "discord.com" || h == "party.citizenspooner.com")) return u.AbsoluteUri;
             if (u.Scheme == "http" && (h == "127.0.0.1" || h == "localhost")) return u.AbsoluteUri;   // a test party server
         }
         catch { }
@@ -1813,7 +1814,7 @@ class DashForm : Form
     // ------------------------------------------------------------ tabs in their own windows
     static string TabName(string t)
     {
-        switch (t) { case "suit": return "On Foot"; case "flight": return "Flight"; case "ground": return "Ground"; case "mfd": return "MFD"; case "fleet": return "Social"; case "org": return "Org"; }
+        switch (t) { case "suit": return "On Foot"; case "flight": return "Flight"; case "ground": return "Ground"; case "mfd": return "MFD"; case "fleet": return "Social"; case "org": return "Org"; case "keys": return "Keybinds"; }
         if (IsOrgWin(t)) return "Org";
         if (IsPanelWin(t)) return t.StartsWith("mfd:") ? "MFD" : "Panel";
         return t;

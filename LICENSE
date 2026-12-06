@@ -81,8 +81,10 @@ What Spooner Systems does with the game, so you can judge for yourself:
 - it reads files the game writes on your PC (such as Game.log, your settings
   and your keybinds), and the telemetry the game sends on your own PC once
   it's switched on in the game's USER.cfg;
-- when you press those buttons, and only then, it changes the game's USER.cfg
-  and your keybind file, and backs them up first;
+- when you press those buttons, or change a bind or load a profile on the
+  KEYBINDS tab, and only then, it changes the game's USER.cfg and your
+  keybind file, and backs them up first; profiles you save go in the game's
+  own controls folder (Controls\Mappings);
 - when you tap one of its buttons, it presses that action's keybind in the
   game, one key press per tap, and only while Star Citizen is the window in
   front;
