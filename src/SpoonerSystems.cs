@@ -289,6 +289,26 @@ interface IDCompositionTarget
 // Hidden from OBS and screenshots (friends' names stay off stream). On unless switched off: the
 // first-start agreement asks, and tray > Game overlay changes it.
 // SPOONER_OVERLAY_TEST=1 shows it over any window, with a sample (for testing without the game).
+// IDENTIFY: a screen's number in its middle for a few seconds; never takes the focus
+sealed class ScreenNumber : Form
+{
+    public ScreenNumber(int n, Screen s)
+    {
+        FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
+        int size = Math.Max(140, Math.Min(280, s.Bounds.Height / 3));
+        Bounds = new Rectangle(s.Bounds.Left + (s.Bounds.Width - size) / 2, s.Bounds.Top + (s.Bounds.Height - size) / 2, size, size);
+        BackColor = Color.FromArgb(95, 216, 245); Padding = new Padding(3);
+        var l = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Text = n.ToString(), BackColor = Color.FromArgb(4, 8, 13), ForeColor = Color.FromArgb(95, 216, 245),
+            Font = new Font("Bahnschrift", size * 0.5f, FontStyle.Bold, GraphicsUnit.Pixel) };
+        Controls.Add(l);
+        var t = new System.Windows.Forms.Timer { Interval = 3000 };
+        t.Tick += delegate { t.Stop(); t.Dispose(); Close(); };
+        t.Start();
+    }
+    protected override bool ShowWithoutActivation { get { return true; } }
+    protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x80; return p; } }   // WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW
+}
+
 sealed class GameOverlay : Form
 {
     public static readonly bool AnyWindow = Environment.GetEnvironmentVariable("SPOONER_OVERLAY_TEST") == "1";
@@ -408,7 +428,7 @@ sealed class GameOverlay : Form
         }
     }
 
-    static string Cond()
+    internal static string Cond()
     {
         if (condFont != null) return condFont;
         foreach (string f in new[] { "Bahnschrift SemiBold SemiConden", "Bahnschrift SemiCondensed", "Bahnschrift", "Segoe UI Semibold", "Segoe UI" })
@@ -488,7 +508,7 @@ sealed class GameOverlay : Form
             }
         }
     }
-    static string Spaced(string t) { return string.Join(" ", (t ?? "").ToUpperInvariant().ToCharArray()); }
+    internal static string Spaced(string t) { return string.Join(" ", (t ?? "").ToUpperInvariant().ToCharArray()); }
     static System.Drawing.Drawing2D.GraphicsPath Round(RectangleF b, float r)
     {
         var p = new System.Drawing.Drawing2D.GraphicsPath(); float d = r * 2;
@@ -511,6 +531,494 @@ sealed class GameOverlay : Form
             hb = face.GetHbitmap(Color.FromArgb(0));
             old = Native.SelectObject(mem, hb);
             Native.UpdateLayeredWindow(Handle, screen, ref dst, ref size, mem, ref src, 0, ref blend, 2);   // ULW_ALPHA
+        }
+        finally
+        {
+            if (old != IntPtr.Zero) Native.SelectObject(mem, old);
+            if (hb != IntPtr.Zero) Native.DeleteObject(hb);
+            Native.DeleteDC(mem); Native.ReleaseDC(IntPtr.Zero, screen);
+        }
+    }
+}
+
+// ------------------------------------------------------------ stick inputs
+// Every stick, throttle and pedal set, read through Raw Input: it arrives with the game in front
+// (proven 7 Dec in flight; winmm's joystick calls said a plugged-in stick was unplugged).
+// Only listens while the strip is showing. Each device's newest report is kept as it arrives and
+// read through the HID parser only when the strip draws (30 a second), not per report (up to 1000 a second).
+sealed class StickReader : NativeWindow
+{
+    [StructLayout(LayoutKind.Sequential)] struct RAWINPUTDEVICE { public ushort page, usage; public int flags; public IntPtr target; }
+    [DllImport("user32.dll")] static extern bool RegisterRawInputDevices(RAWINPUTDEVICE[] d, int n, int size);
+    [DllImport("user32.dll")] static extern int GetRawInputData(IntPtr h, int cmd, IntPtr data, ref int size, int hdr);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetRawInputDeviceInfo(IntPtr dev, int cmd, IntPtr data, ref int size);
+    [DllImport("hid.dll")] static extern int HidP_GetCaps(IntPtr pp, byte[] caps);
+    [DllImport("hid.dll")] static extern int HidP_GetValueCaps(int type, byte[] caps, ref ushort len, IntPtr pp);
+    [DllImport("hid.dll")] static extern int HidP_GetUsageValue(int type, ushort page, ushort link, ushort usage, out int value, IntPtr pp, byte[] report, int len);
+    [DllImport("hid.dll")] static extern int HidP_GetUsages(int type, ushort page, ushort link, ushort[] list, ref int len, IntPtr pp, byte[] report, int rlen);
+    [DllImport("hid.dll")] static extern int HidP_MaxUsageListLength(int type, ushort page, IntPtr pp);
+    const int OK = 0x00110000;
+
+    class Axis { public ushort usage, link; public int lo, hi, nth; }
+    class Dev { public string pid = "", name = ""; public IntPtr pp; public bool ids; public int maxBtn; public List<Axis> axes = new List<Axis>(); public Dictionary<int, byte[]> reports = new Dictionary<int, byte[]>(); }
+    readonly Dictionary<IntPtr, Dev> devs = new Dictionary<IntPtr, Dev>();
+    readonly Action<string> log;
+    IntPtr buf = IntPtr.Zero; int bufSize;
+    bool on;
+    public int Changes;                            // goes up with every report: the strip redraws only when something moved
+
+    public StickReader(Action<string> log) { this.log = log; CreateHandle(new CreateParams()); }   // a hidden window that's never shown
+
+    public void Listen(bool want)
+    {
+        if (want == on) return;
+        on = want;
+        var list = new RAWINPUTDEVICE[3];
+        ushort[] kinds = { 4, 5, 8 };                                  // joystick, gamepad, multi-axis (some pedals and throttles)
+        for (int i = 0; i < 3; i++) list[i] = new RAWINPUTDEVICE { page = 1, usage = kinds[i], flags = want ? 0x100 : 0x1, target = want ? Handle : IntPtr.Zero };   // INPUTSINK: in the background too / REMOVE
+        if (!RegisterRawInputDevices(list, 3, Marshal.SizeOf(typeof(RAWINPUTDEVICE)))) log("stick inputs: could not " + (want ? "listen to" : "stop listening to") + " the sticks (" + Marshal.GetLastWin32Error() + ")");
+        if (!want) foreach (var d in devs.Values) if (d != null) d.reports.Clear();
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == 0x00FF) { try { Take(m.LParam); } catch { } }      // WM_INPUT
+        base.WndProc(ref m);
+    }
+    void Take(IntPtr h)
+    {
+        int hdr = IntPtr.Size == 8 ? 24 : 16, size = 0;
+        GetRawInputData(h, 0x10000003, IntPtr.Zero, ref size, hdr);
+        if (size <= 0) return;
+        if (size > bufSize) { if (buf != IntPtr.Zero) Marshal.FreeHGlobal(buf); buf = Marshal.AllocHGlobal(size); bufSize = size; }
+        if (GetRawInputData(h, 0x10000003, buf, ref size, hdr) != size || Marshal.ReadInt32(buf) != 2) return;   // RIM_TYPEHID
+        IntPtr dev = Marshal.ReadIntPtr(buf, 8);
+        Dev d;
+        if (!devs.TryGetValue(dev, out d)) { d = Learn(dev); devs[dev] = d; }
+        if (d == null) return;
+        int each = Marshal.ReadInt32(buf, hdr), count = Marshal.ReadInt32(buf, hdr + 4);
+        if (each <= 0 || each > 4096) return;
+        for (int r = 0; r < count; r++)
+        {
+            int key = 0;
+            if (d.ids) key = Marshal.ReadByte(buf, hdr + 8 + r * each);
+            byte[] rep;
+            if (!d.reports.TryGetValue(key, out rep) || rep.Length != each) d.reports[key] = rep = new byte[each];
+            Marshal.Copy(buf + hdr + 8 + r * each, rep, 0, each);
+        }
+        Changes++;
+    }
+    Dev Learn(IntPtr h)
+    {
+        try
+        {
+            var d = new Dev();
+            int n = 0; GetRawInputDeviceInfo(h, 0x20000007, IntPtr.Zero, ref n);          // RIDI_DEVICENAME
+            IntPtr nb = Marshal.AllocHGlobal(n * 2 + 2);
+            try { GetRawInputDeviceInfo(h, 0x20000007, nb, ref n); d.name = Marshal.PtrToStringUni(nb) ?? ""; } finally { Marshal.FreeHGlobal(nb); }
+            var pm = System.Text.RegularExpressions.Regex.Match(d.name, "PID_([0-9A-F]{4})", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            d.pid = pm.Success ? pm.Groups[1].Value.ToLowerInvariant() : "";
+            int ps = 0; GetRawInputDeviceInfo(h, 0x20000005, IntPtr.Zero, ref ps);       // RIDI_PREPARSEDDATA
+            if (ps <= 0) return null;
+            d.pp = Marshal.AllocHGlobal(ps); GetRawInputDeviceInfo(h, 0x20000005, d.pp, ref ps);
+            var caps = new byte[64]; HidP_GetCaps(d.pp, caps);
+            ushort nv = BitConverter.ToUInt16(caps, 48);                                    // NumberInputValueCaps
+            if (nv > 0)
+            {
+                var vc = new byte[72 * nv]; ushort len = nv;
+                if (HidP_GetValueCaps(0, vc, ref len, d.pp) == OK)
+                    for (int i = 0; i < len; i++)
+                    {
+                        int o = i * 72;
+                        if (BitConverter.ToUInt16(vc, o) != 1) continue;                     // generic desktop only
+                        if (vc[o + 2] != 0) d.ids = true;                                   // reports carry an id byte
+                        bool range = vc[o + 12] != 0; ushort bits = BitConverter.ToUInt16(vc, o + 18);
+                        int lo = BitConverter.ToInt32(vc, o + 40), hi = BitConverter.ToInt32(vc, o + 44);
+                        if (hi < lo && bits > 0 && bits < 32) { lo &= (1 << bits) - 1; hi &= (1 << bits) - 1; }
+                        ushort u0 = BitConverter.ToUInt16(vc, o + 56), u1 = range ? BitConverter.ToUInt16(vc, o + 58) : u0;
+                        for (int u = u0; u <= u1 && u < 0x40; u++)
+                        {
+                            int nth = 0; foreach (var a in d.axes) if (a.usage == u) nth++;
+                            d.axes.Add(new Axis { usage = (ushort)u, link = BitConverter.ToUInt16(vc, o + 6), lo = lo, hi = hi, nth = nth });
+                        }
+                    }
+            }
+            d.maxBtn = Math.Max(0, HidP_MaxUsageListLength(0, 9, d.pp));
+            log("stick inputs: found " + (d.pid != "" ? "PID " + d.pid.ToUpperInvariant() : "a device") + " - " + d.axes.Count + " axes, up to " + d.maxBtn + " buttons");
+            return d;
+        }
+        catch (Exception e) { log("stick inputs: could not read a device: " + e.Message); return null; }
+    }
+
+    // -1..1 (right / back positive, as the stick sends it); NaN when that stick or axis isn't there
+    public double Value(string pid, int usage, int nth)
+    {
+        foreach (var d in devs.Values)
+        {
+            if (d == null || d.pid != pid) continue;
+            foreach (var a in d.axes)
+            {
+                if (a.usage != usage || a.nth != nth) continue;
+                foreach (var rep in d.reports.Values)
+                {
+                    int v;
+                    if (HidP_GetUsageValue(0, 1, a.link, a.usage, out v, d.pp, rep, rep.Length) != OK) continue;
+                    return a.hi > a.lo ? Math.Max(-1.0, Math.Min(1.0, (v - a.lo) * 2.0 / (a.hi - a.lo) - 1)) : 0;
+                }
+            }
+        }
+        return double.NaN;
+    }
+    public bool Button(string pid, int n)
+    {
+        foreach (var d in devs.Values)
+        {
+            if (d == null || d.pid != pid || d.maxBtn <= 0) continue;
+            var list = new ushort[d.maxBtn];
+            foreach (var rep in d.reports.Values)
+            {
+                int len = d.maxBtn;
+                if (HidP_GetUsages(0, 9, 0, list, ref len, d.pp, rep, rep.Length) != OK) continue;
+                for (int i = 0; i < len; i++) if (list[i] == n) return true;
+            }
+        }
+        return false;
+    }
+}
+
+// The strip: what your ship is being told to do, from any stick, pedal, button or key -
+//        [ BOOST ]     [  ROLL  ]
+//   [U/D][STRAFE ]     [PITCH·YAW]
+// The page works out from your keybinds what feeds each movement (sticks with the game's own invert,
+// buttons, keys) and sends it (inputs-set); this draws it over the game, where you placed it. Keys are
+// read as held / not held (GetAsyncKeyState) for the bound keys only: nothing is kept or written down.
+// Unlike the notifications it isn't hidden from capture: a streamer may want it on stream.
+sealed class InputStrip : Form
+{
+    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
+    class Src { public string d = ""; public int u, n, b; public float s = 1, c; }     // a stick axis (u, n) or button (b); game value = calibrated raw * s
+    class Hold { public float v = 1; public int[] k = new int[0]; public Src btn; }     // keys held together, or a stick button: pushes v (+1 / -1)
+    class Role { public List<Src> ax = new List<Src>(); public List<Hold> hold = new List<Hold>(); public bool Any { get { return ax.Count + hold.Count > 0; } } }
+    class Dot { public float x, y; public int t; }
+    readonly StickReader sticks;
+    readonly Action<string> log, reply;
+    Dictionary<string, Role> roles = new Dictionary<string, Role>();
+    readonly Dictionary<string, List<Dot>> trails = new Dictionary<string, List<Dot>>();
+    public bool On; public bool Seated;
+    bool always; float size = 1f; int bg = 55; float px = 50, py = 88;
+    DateTime testUntil = DateTime.MinValue, calAt = DateTime.MinValue;
+    readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer { Interval = 33 };
+    Bitmap face; Point at;
+    int drawnChanges = -1, drawnKeys = -1, gameSeen = int.MinValue, lastTop, fgChecked;
+    bool dirty = true, fading;
+    Rectangle drawnScreen = Rectangle.Empty;
+    IntPtr lastGame = IntPtr.Zero, fgSeen = IntPtr.Zero; bool fgIsGame;
+    string said = "";
+
+    public InputStrip(Action<string> log, Action<string> reply)
+    {
+        this.log = log; this.reply = reply;
+        sticks = new StickReader(log);
+        FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
+        Bounds = new Rectangle(-32000, -32000, 10, 10);
+        tick.Tick += delegate { try { Step(); } catch (Exception e) { log("stick inputs: " + e.Message); tick.Interval = 1000; } };
+        tick.Start();
+    }
+    protected override CreateParams CreateParams
+    {
+        get { var cp = base.CreateParams; cp.ExStyle |= 0x80000 | 0x20 | 0x08000000 | 0x80 | 0x8; return cp; }   // layered, click-through, no focus, no taskbar, on top
+    }
+    protected override bool ShowWithoutActivation { get { return true; } }
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == 0x84) { m.Result = (IntPtr)(-1); return; }   // clicks go to the game
+        if (m.Msg == 0x21) { m.Result = (IntPtr)3; return; }      // never take focus
+        base.WndProc(ref m);
+    }
+
+    // { type:'inputs-set', on, when:'seat'|'always', size:'s'|'m'|'l', bg:0-90, x, y (% of the screen),
+    //   roles: { lat|lon|vert|pitch|yaw|roll|boost: { ax:[{d,u,n,s}], hold:[{v, k:[vk..]} | {v, d, b}] } },
+    //   cal: { "pid:usage:n": centre } }
+    // d: the stick's USB product number; u: the HID axis (0x30 X ... 0x36 slider); n: which of that kind; b: a button number
+    public void Set(string json)
+    {
+        Dictionary<string, object> m;
+        try { m = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json); } catch { return; }
+        On = Bool(m, "on"); always = Str(m, "when") == "always";
+        string sz = Str(m, "size"); size = sz == "s" ? 0.8f : sz == "l" ? 1.3f : 1f;
+        bg = Math.Max(0, Math.Min(90, (int)Num(m, "bg", 55)));
+        px = (float)Math.Max(0, Math.Min(100, Num(m, "x", 50))); py = (float)Math.Max(0, Math.Min(100, Num(m, "y", 88)));
+        var cal = Obj(m, "cal");
+        var rs = new Dictionary<string, Role>();
+        var ro = Obj(m, "roles");
+        if (ro != null)
+            foreach (string name in new[] { "lat", "lon", "vert", "pitch", "yaw", "roll", "boost" })
+            {
+                var rd = Obj(ro, name); if (rd == null) continue;
+                var r = new Role();
+                foreach (var a in List(rd, "ax"))
+                {
+                    var s = new Src { d = Str(a, "d").ToLowerInvariant(), u = (int)Num(a, "u", 0), n = (int)Num(a, "n", 0), s = Num(a, "s", 1) < 0 ? -1f : 1f };
+                    object c; if (cal != null && cal.TryGetValue(s.d + ":" + s.u + ":" + s.n, out c)) { double cv; if (double.TryParse(Convert.ToString(c, System.Globalization.CultureInfo.InvariantCulture), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out cv)) s.c = (float)Math.Max(-0.5, Math.Min(0.5, cv)); }
+                    if (s.d != "" && r.ax.Count < 4) r.ax.Add(s);
+                }
+                foreach (var h in List(rd, "hold"))
+                {
+                    var hd = new Hold { v = Num(h, "v", 1) < 0 ? -1f : 1f };
+                    object ko; var kl = h.TryGetValue("k", out ko) ? ko as System.Collections.ArrayList : null;
+                    if (kl != null) { var ks = new List<int>(); foreach (object k in kl) { int vk; if (int.TryParse(Convert.ToString(k), out vk) && vk > 0 && vk < 256) ks.Add(vk); } hd.k = ks.ToArray(); }
+                    if (Str(h, "d") != "") hd.btn = new Src { d = Str(h, "d").ToLowerInvariant(), b = (int)Num(h, "b", 0) };
+                    if ((hd.k.Length > 0 && hd.k.Length <= 3 || hd.btn != null) && r.hold.Count < 8) r.hold.Add(hd);
+                }
+                if (r.Any) rs[name] = r;
+            }
+        roles = rs; dirty = true;
+        string now = (On ? "on" : "off") + (always ? ", always" : ", in a seat") + ", " + string.Join(" ", new List<string>(rs.Keys).ToArray());
+        if (now != said) { said = now; log("stick inputs " + now); }
+    }
+    public void Test() { testUntil = DateTime.Now.AddSeconds(10); dirty = true; }
+    // CALIBRATE: hands off the sticks; a second and a half later, where each stick rests becomes its centre
+    public void Calibrate() { calAt = DateTime.Now.AddMilliseconds(1500); sticks.Listen(true); }
+    void FinishCalibrate()
+    {
+        calAt = DateTime.MinValue;
+        var parts = new List<string>(); var seen = new HashSet<string>();
+        foreach (var r in roles.Values)
+            foreach (var a in r.ax)
+            {
+                string key = a.d + ":" + a.u + ":" + a.n; if (!seen.Add(key)) continue;
+                double raw = sticks.Value(a.d, a.u, a.n); if (double.IsNaN(raw) || Math.Abs(raw) > 0.5) continue;   // not heard from, or held over
+                parts.Add("\"" + key + "\":" + raw.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture));
+            }
+        log("stick inputs: calibrated " + parts.Count + " axes");
+        reply("{\"type\":\"inputs-cal\",\"cal\":{" + string.Join(",", parts.ToArray()) + "}}");
+    }
+    static Dictionary<string, object> Obj(Dictionary<string, object> m, string k) { object o; return m.TryGetValue(k, out o) ? o as Dictionary<string, object> : null; }
+    static List<Dictionary<string, object>> List(Dictionary<string, object> m, string k)
+    {
+        var r = new List<Dictionary<string, object>>(); object o;
+        if (m.TryGetValue(k, out o) && o is System.Collections.ArrayList) foreach (object x in (System.Collections.ArrayList)o) { var d = x as Dictionary<string, object>; if (d != null) r.Add(d); }
+        return r;
+    }
+    static string Str(Dictionary<string, object> m, string k) { object o; return m.TryGetValue(k, out o) && o != null ? o.ToString() : ""; }
+    static bool Bool(Dictionary<string, object> m, string k) { object o; return m.TryGetValue(k, out o) && o is bool && (bool)o; }
+    static double Num(Dictionary<string, object> m, string k, double def) { object o; double v; return m.TryGetValue(k, out o) && o != null && double.TryParse(Convert.ToString(o, System.Globalization.CultureInfo.InvariantCulture), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v) ? v : def; }
+
+    // ------------------------------------------------ values
+    static bool Down(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
+    bool Held(Hold h)
+    {
+        if (h.btn != null) return sticks.Button(h.btn.d, h.btn.b);
+        foreach (int k in h.k) if (!Down(k)) return false;
+        return h.k.Length > 0;
+    }
+    static double Cal(double v, float c) { return v >= c ? (c >= 1 ? 0 : (v - c) / (1 - c)) : (c <= -1 ? 0 : (v - c) / (1 + c)); }
+    // the movement asked for, -1..1 (+ = right / forward / up / nose up / roll right); NaN = nothing heard
+    double Get(string name)
+    {
+        Role r; if (!roles.TryGetValue(name, out r)) return double.NaN;
+        double v = 0; bool any = false;
+        foreach (var a in r.ax) { double raw = sticks.Value(a.d, a.u, a.n); if (double.IsNaN(raw)) continue; any = true; v += Cal(raw, a.c) * a.s; }
+        foreach (var h in r.hold) { any = true; if (Held(h)) v += h.v; }
+        return any ? Math.Max(-1, Math.Min(1, v)) : double.NaN;
+    }
+    bool Lit(string name) { Role r; if (!roles.TryGetValue(name, out r)) return false; foreach (var h in r.hold) if (Held(h)) return true; return false; }
+    bool Has(string name) { return roles.ContainsKey(name); }
+    // which bound keys are down, as one number: the strip redraws when it changes
+    int KeySig()
+    {
+        int sig = 17;
+        foreach (var r in roles.Values) foreach (var h in r.hold) if (h.btn == null) sig = sig * 31 + (Held(h) ? 1 : 0);
+        return sig;
+    }
+
+    // the game's window, when it's in front (asked of Windows at most every half second per window)
+    IntPtr Game(bool test)
+    {
+        IntPtr fg = Native.GetForegroundWindow();
+        if (fg == IntPtr.Zero || fg == Handle) return IntPtr.Zero;
+        if (test || GameOverlay.AnyWindow) return fg;
+        if (fg != fgSeen || Environment.TickCount - fgChecked > 500) { fgSeen = fg; fgChecked = Environment.TickCount; fgIsGame = Keys.GameInFront() != null; }
+        if (!fgIsGame) return IntPtr.Zero;
+        int st;
+        if (Native.SHQueryUserNotificationState(out st) == 0 && st == 3) return IntPtr.Zero;   // exclusive fullscreen: nothing shows over it
+        return fg;
+    }
+
+    void Step()
+    {
+        if (calAt != DateTime.MinValue && DateTime.Now >= calAt) FinishCalibrate();
+        bool test = DateTime.Now < testUntil;
+        bool want = roles.Count > 0 && (On && (always || Seated) || test);
+        IntPtr game = want ? Game(test) : IntPtr.Zero;
+        if (game != IntPtr.Zero) { gameSeen = Environment.TickCount; lastGame = game; }
+        bool show = want && Environment.TickCount - gameSeen < 700;
+        sticks.Listen(show || calAt != DateTime.MinValue);
+        if (!show) { if (Visible) Hide(); return; }
+        Rectangle scr = Screen.FromHandle(lastGame != IntPtr.Zero ? lastGame : Native.GetForegroundWindow()).Bounds;
+        int keys = KeySig();
+        if (dirty || fading || sticks.Changes != drawnChanges || keys != drawnKeys || scr != drawnScreen)
+        {
+            drawnChanges = sticks.Changes; drawnKeys = keys; dirty = false; drawnScreen = scr;
+            Render(scr); Push();
+        }
+        if (!Visible) { Native.ShowWindow(Handle, 4); lastTop = Environment.TickCount; Native.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
+        else if (Environment.TickCount - lastTop > 5000)
+        {
+            lastTop = Environment.TickCount;
+            Native.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200);
+        }
+    }
+
+    // ------------------------------------------------ drawing (sizes at 1080p, medium)
+    // [U/D][STRAFE]  [BOOST over ROLL, in the middle]  [PITCH · YAW]  
+    const float BASE = 1.25f;                                                            // medium at 1080p: bigger than the first cut
+    const float BOX = 120, BAR = 14, MIDW = 100, MIDH = 22, MGAP = 10, SGAP = 8, GAP = 16, LAB = 18, PADX = 16, PADT = 12, PADB = 6;
+    static readonly Color Cyan = Color.FromArgb(95, 216, 245), Bright = Color.FromArgb(155, 232, 250), Amber = Color.FromArgb(255, 182, 63), Muted = Color.FromArgb(143, 169, 182);
+
+    void Render(Rectangle scr)
+    {
+        float s = Math.Max(0.8f, Math.Min(2.5f, scr.Height / 1080f)) * size * BASE;
+        bool ud = Has("vert"), strafe = Has("lat") || Has("lon"), fly = Has("pitch") || Has("yaw"), roll = Has("roll"), boost = Has("boost");
+        var cols = new List<string>();
+        if (ud) cols.Add("ud");
+        if (strafe) cols.Add("strafe");
+        if (roll || boost) cols.Add("mid");
+        if (fly) cols.Add("fly");
+        if (cols.Count == 0) return;
+        float udW = BAR + 14;
+        float W = PADX * 2, H = PADT + BOX + LAB + PADB;
+        for (int i = 0; i < cols.Count; i++) { W += cols[i] == "ud" ? udW : cols[i] == "mid" ? MIDW : BOX; if (i > 0) W += cols[i - 1] == "ud" ? SGAP : GAP; }
+        int bw = (int)Math.Ceiling(W * s), bh = (int)Math.Ceiling(H * s);
+        if (face == null || face.Width != bw || face.Height != bh) { if (face != null) face.Dispose(); face = new Bitmap(bw, bh, System.Drawing.Imaging.PixelFormat.Format32bppArgb); }
+        int cx = scr.Left + (int)(px / 100f * scr.Width) - bw / 2, cy = scr.Top + (int)(py / 100f * scr.Height) - bh / 2;
+        at = new Point(Math.Max(scr.Left, Math.Min(scr.Right - bw, cx)), Math.Max(scr.Top, Math.Min(scr.Bottom - bh, cy)));
+        fading = false;
+        using (var fLab = new Font(GameOverlay.Cond(), 10.5f, FontStyle.Bold, GraphicsUnit.Pixel))
+        using (var fIn = new Font(GameOverlay.Cond(), 11f, FontStyle.Bold, GraphicsUnit.Pixel))
+        using (var g = Graphics.FromImage(face))
+        {
+            g.Clear(Color.Transparent);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+            g.ScaleTransform(s, s);
+            int fillA = (int)(bg * 2.55f);
+            using (var path = Round(new RectangleF(1, 1, W - 2, H - 2), 6))
+            {
+                if (fillA > 0) using (var b = new SolidBrush(Color.FromArgb(fillA, 5, 12, 19))) g.FillPath(b, path);
+                using (var pen = new Pen(Color.FromArgb(56, Cyan), 1)) g.DrawPath(pen, path);
+            }
+            var centre = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            float yBox = PADT, x = PADX;
+            for (int i = 0; i < cols.Count; i++)
+            {
+                string c = cols[i];
+                if (c == "ud")
+                {
+                    DrawVBar(g, Get("vert"), x + (udW - BAR) / 2, yBox, fillA);
+                    Label(g, "U/D", fLab, x, yBox + BOX, udW, centre);
+                    x += udW + SGAP; continue;
+                }
+                if (c == "mid")
+                {
+                    // level with the middle of the boxes: boost on top, roll under (or whichever one there is, centred)
+                    float mid = yBox + BOX / 2, yb = roll && boost ? mid - MGAP / 2 - MIDH : mid - MIDH / 2;
+                    if (boost) DrawBoost(g, Lit("boost"), x, yb, MIDW, MIDH, fIn, centre);
+                    if (roll) DrawHBar(g, "ROLL", Get("roll"), x, boost ? mid + MGAP / 2 : yb, MIDW, MIDH, fIn, centre);
+                    x += MIDW + GAP; continue;
+                }
+                bool isStrafe = c == "strafe";
+                double vx = isStrafe ? Get("lat") : Get("yaw"), vy = isStrafe ? Get("lon") : -Get("pitch");   // the flying box: nose down (stick forward) at the top
+                DrawBox(g, c, vx, vy, x, yBox, fillA);
+                Label(g, isStrafe ? "STRAFE" : Has("pitch") && Has("yaw") ? "PITCH · YAW" : Has("pitch") ? "PITCH" : "YAW", fLab, x, yBox + BOX, BOX, centre);
+                x += BOX + GAP;
+            }
+        }
+    }
+    static void Label(Graphics g, string t, Font f, float x, float y, float w, StringFormat centre)
+    {
+        using (var lb = new SolidBrush(Muted)) g.DrawString(GameOverlay.Spaced(t), f, lb, new RectangleF(x - 10, y + 2, w + 20, LAB), centre);
+    }
+
+    void DrawBox(Graphics g, string key, double vx, double vy, float x, float y, int fillA)
+    {
+        bool missing = double.IsNaN(vx) && double.IsNaN(vy);
+        float dx = double.IsNaN(vx) ? 0 : (float)vx, dy = double.IsNaN(vy) ? 0 : (float)vy;
+        using (var b = new SolidBrush(Color.FromArgb(Math.Max(110, fillA), 5, 12, 19))) g.FillRectangle(b, x, y, BOX, BOX);
+        using (var pen = new Pen(Color.FromArgb(40, Cyan), 1)) { g.DrawLine(pen, x + BOX / 2, y, x + BOX / 2, y + BOX); g.DrawLine(pen, x, y + BOX / 2, x + BOX, y + BOX / 2); }
+        using (var pen = new Pen(Color.FromArgb(90, Cyan), 1) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash }) g.DrawEllipse(pen, x + BOX / 2 - 8, y + BOX / 2 - 8, 16, 16);
+        using (var pen = new Pen(Color.FromArgb(115, Cyan), 1)) g.DrawRectangle(pen, x, y, BOX, BOX);
+        // full travel: that edge lights up
+        Action<bool, float, float, float, float> edge = (lit, x1, y1, x2, y2) => { if (lit) using (var pen = new Pen(Bright, 2.5f)) g.DrawLine(pen, x1, y1, x2, y2); };
+        edge(dy > 0.95f, x, y, x + BOX, y); edge(dy < -0.95f, x, y + BOX, x + BOX, y + BOX);
+        edge(dx < -0.95f, x, y, x, y + BOX); edge(dx > 0.95f, x + BOX, y, x + BOX, y + BOX);
+        float r = BOX / 2 * 0.88f, cx = x + BOX / 2 + dx * r, cy = y + BOX / 2 - dy * r;
+        // a short fading trail: where it was over the last quarter second
+        List<Dot> trail; if (!trails.TryGetValue(key, out trail)) trails[key] = trail = new List<Dot>();
+        int now = Environment.TickCount;
+        var last = trail.Count > 0 ? trail[trail.Count - 1] : null;
+        if (!missing && (last == null || Math.Abs(last.x - dx) + Math.Abs(last.y - dy) > 0.02f)) trail.Add(new Dot { x = dx, y = dy, t = now });
+        trail.RemoveAll(t => now - t.t > 250);
+        if (trail.Count > 1) fading = true;
+        for (int i = 0; i < trail.Count - 1; i++)
+        {
+            var t = trail[i]; int a = (int)(80 * (1 - (now - t.t) / 250f));
+            if (a > 0) using (var b = new SolidBrush(Color.FromArgb(a, Cyan))) g.FillEllipse(b, x + BOX / 2 + t.x * r - 3.5f, y + BOX / 2 - t.y * r - 3.5f, 7, 7);
+        }
+        Color dot = missing ? Muted : Cyan;
+        using (var b = new SolidBrush(Color.FromArgb(missing ? 0 : 70, dot))) g.FillEllipse(b, cx - 11, cy - 11, 22, 22);
+        using (var b = new SolidBrush(dot)) g.FillEllipse(b, cx - 6, cy - 6, 12, 12);
+    }
+    void DrawVBar(Graphics g, double v, float x, float y, int fillA)
+    {
+        float f = double.IsNaN(v) ? 0 : (float)v;                                       // up = up
+        using (var b = new SolidBrush(Color.FromArgb(Math.Max(110, fillA), 5, 12, 19))) g.FillRectangle(b, x, y, BAR, BOX);
+        using (var pen = new Pen(Color.FromArgb(105, Cyan), 1)) g.DrawRectangle(pen, x, y, BAR, BOX);
+        using (var pen = new Pen(Color.FromArgb(130, Cyan), 1)) g.DrawLine(pen, x - 3, y + BOX / 2, x + BAR + 3, y + BOX / 2);
+        float h = Math.Abs(f) * (BOX / 2 - 2);
+        using (var b = new SolidBrush(Math.Abs(f) > 0.95f ? Bright : Cyan)) g.FillRectangle(b, x + 2, f >= 0 ? y + BOX / 2 - h : y + BOX / 2, BAR - 4, h);
+    }
+    // a bar with its name inside: centre-zero, filling the way it's pushed
+    void DrawHBar(Graphics g, string name, double v, float x, float y, float w, float TOP, Font f, StringFormat centre)
+    {
+        float fv = double.IsNaN(v) ? 0 : (float)v;
+        using (var b = new SolidBrush(Color.FromArgb(150, 5, 12, 19))) g.FillRectangle(b, x, y, w, TOP);
+        float fw = Math.Abs(fv) * (w / 2 - 2);
+        using (var b = new SolidBrush(Color.FromArgb(Math.Abs(fv) > 0.95f ? 255 : 200, Math.Abs(fv) > 0.95f ? Bright : Cyan))) g.FillRectangle(b, fv >= 0 ? x + w / 2 : x + w / 2 - fw, y + 2, fw, TOP - 4);
+        using (var pen = new Pen(Color.FromArgb(105, Cyan), 1)) g.DrawRectangle(pen, x, y, w, TOP);
+        using (var pen = new Pen(Color.FromArgb(130, Cyan), 1)) g.DrawLine(pen, x + w / 2, y - 2, x + w / 2, y + TOP + 2);
+        using (var t = new SolidBrush(Color.FromArgb(230, 234, 246, 251))) g.DrawString(GameOverlay.Spaced(name), f, t, new RectangleF(x, y + 1, w, TOP), centre);
+    }
+    static void DrawBoost(Graphics g, bool held, float x, float y, float w, float TOP, Font f, StringFormat centre)
+    {
+        var r = new RectangleF(x, y, w, TOP);
+        using (var path = Round(r, 3))
+        {
+            if (held) using (var b = new SolidBrush(Amber)) g.FillPath(b, path);
+            using (var pen = new Pen(Color.FromArgb(held ? 255 : 90, Amber), 1)) g.DrawPath(pen, path);
+        }
+        using (var t = new SolidBrush(held ? Color.FromArgb(4, 18, 27) : Color.FromArgb(150, Amber))) g.DrawString(GameOverlay.Spaced("BOOST"), f, t, new RectangleF(x, y + 1, w, TOP), centre);
+    }
+
+    static System.Drawing.Drawing2D.GraphicsPath Round(RectangleF b, float r)
+    {
+        var p = new System.Drawing.Drawing2D.GraphicsPath(); float d = r * 2;
+        p.AddArc(b.Left, b.Top, d, d, 180, 90); p.AddArc(b.Right - d, b.Top, d, d, 270, 90);
+        p.AddArc(b.Right - d, b.Bottom - d, d, d, 0, 90); p.AddArc(b.Left, b.Bottom - d, d, d, 90, 90);
+        p.CloseFigure(); return p;
+    }
+    void Push()
+    {
+        var blend = new Native.BLENDFUNCTION { BlendOp = 0, BlendFlags = 0, SourceConstantAlpha = 255, AlphaFormat = 1 };
+        var dst = new Native.POINT { X = at.X, Y = at.Y };
+        var size = new Native.SIZE { cx = face.Width, cy = face.Height };
+        var src = new Native.POINT { X = 0, Y = 0 };
+        IntPtr screen = Native.GetDC(IntPtr.Zero), mem = Native.CreateCompatibleDC(screen), hb = IntPtr.Zero, old = IntPtr.Zero;
+        try
+        {
+            hb = face.GetHbitmap(Color.FromArgb(0));
+            old = Native.SelectObject(mem, hb);
+            Native.UpdateLayeredWindow(Handle, screen, ref dst, ref size, mem, ref src, 0, ref blend, 2);
         }
         finally
         {
@@ -599,11 +1107,7 @@ class DashForm : Form
     bool Windowed { get { return windowed; } }
     static bool HasWideScreen()
     {
-        foreach (var s in Screen.AllScreens)
-        {
-            double r = s.Bounds.Height > 0 ? (double)s.Bounds.Width / s.Bounds.Height : 0;
-            if (r >= 3.3 && r <= 3.8) return true;
-        }
+        foreach (var s in Screen.AllScreens) if (IsWide(s)) return true;
         return false;
     }
 
@@ -758,7 +1262,7 @@ class DashForm : Form
             if (m.Msg >= 0x0245 && m.Msg <= 0x024A && ForwardPointer(m)) { m.Result = IntPtr.Zero; return; }
         }
         base.WndProc(ref m);
-        if (m.Msg == WM_DISPLAYCHANGE || m.Msg == WM_DPICHANGED) Place();
+        if (m.Msg == WM_DISPLAYCHANGE || m.Msg == WM_DPICHANGED) { Place(); if (m.Msg == WM_DISPLAYCHANGE) TellHost(); }
     }
 
     // The page's cursor, or the arrow once its web view has gone. A window whose web
@@ -909,7 +1413,65 @@ class DashForm : Form
         // "mirror": this app passes the page's stream-view state on to the service (below);
         // "browser": it opens sign-in pages in the person's own browser (openurl, 1 Dec)
         bool filled = Windowed && WindowState == FormWindowState.Maximized;
-        try { core.PostWebMessageAsString("{\"type\":\"host\",\"mode\":\"" + mode + "\",\"pinned\":" + (cfg.pinned ? "true" : "false") + ",\"filled\":" + (filled ? "true" : "false") + ",\"mirror\":true,\"browser\":true,\"copy\":true,\"overlay\":" + (cfg.overlay ? "true" : "false") + ",\"ovsize\":\"" + cfg.overlaySize + "\"}"); } catch { }
+        try { core.PostWebMessageAsString("{\"type\":\"host\",\"mode\":\"" + mode + "\",\"pinned\":" + (cfg.pinned ? "true" : "false") + ",\"filled\":" + (filled ? "true" : "false") + ",\"mirror\":true,\"browser\":true,\"copy\":true,\"overlay\":" + (cfg.overlay ? "true" : "false") + ",\"ovsize\":\"" + cfg.overlaySize + "\",\"inputs\":true" + (Solo ? "" : "," + ScreensJson()) + "}"); } catch { }
+    }
+
+    // ------------------------------------------------------------ choosing the screen
+    // First start and Settings > SCREEN draw these as a map; the tray has the same choices.
+    // "screens": each screen; "monitor": the one picked ("" = automatic); "auto": where automatic
+    // puts it; "on": where it is now
+    string ScreensJson()
+    {
+        var list = new List<object>();
+        foreach (var s in Screen.AllScreens)
+            list.Add(new Dictionary<string, object> { { "id", s.DeviceName }, { "n", ScreenNo(s) }, { "x", s.Bounds.X }, { "y", s.Bounds.Y }, { "w", s.Bounds.Width }, { "h", s.Bounds.Height }, { "main", s.Primary } });
+        Screen on = Windowed ? Screen.FromControl(this) : Target();
+        string j = new JavaScriptSerializer().Serialize(new Dictionary<string, object> {
+            { "screens", list }, { "monitor", cfg.monitor }, { "cfgmode", cfg.mode }, { "auto", AutoScreen().DeviceName }, { "on", on.DeviceName } });
+        return j.Substring(1, j.Length - 2);
+    }
+
+    // monitor: a screen's DeviceName, or "" for automatic; mode: "edge" (fill it), "window" (floating) or "auto".
+    // Filling and floating are decided at start, so switching between them restarts the app.
+    void SetScreen(string monitor, string mode)
+    {
+        if (Solo) return;
+        bool known = monitor == "";
+        foreach (var s in Screen.AllScreens) if (string.Equals(s.DeviceName, monitor, StringComparison.OrdinalIgnoreCase)) known = true;
+        if (!known) return;
+        if (mode != "auto" && mode != "edge" && mode != "window") mode = cfg.mode;
+        cfg.monitor = monitor; cfg.mode = mode;
+        bool wantWin = mode == "window" || (mode == "auto" && !HasWideScreen());
+        string where = (monitor == "" ? "automatic" : monitor) + ", " + (wantWin ? "floating window" : "filling the screen");
+        if (wantWin != Windowed)
+        {
+            if (wantWin) cfg.winW = 0;                     // the floating window starts in the middle of the screen picked
+            SaveSettings();
+            Log("screen: " + where + " - restarting to switch");
+            Relaunch();
+            return;
+        }
+        SaveSettings();
+        Log("screen: " + where);
+        if (!Windowed) Place();
+        else if (monitor != "")
+        {
+            Screen to = Target();
+            if (Screen.FromControl(this).DeviceName != to.DeviceName)
+            {
+                if (WindowState == FormWindowState.Maximized) WindowState = FormWindowState.Normal;
+                Rectangle a = to.WorkingArea; int w = Math.Min(Width, a.Width), h = Math.Min(Height, a.Height);
+                Bounds = new Rectangle(a.Left + (a.Width - w) / 2, a.Top + (a.Height - h) / 2, w, h);
+                Remember();
+            }
+        }
+        TellHost();
+    }
+
+    // IDENTIFY: each screen's number on it for a few seconds, as Windows' display settings do
+    void Identify()
+    {
+        foreach (var s in Screen.AllScreens) { try { new ScreenNumber(ScreenNo(s), s).Show(); } catch { } }
     }
 
     // ------------------------------------------------------------ the stream view's state
@@ -1063,17 +1625,39 @@ class DashForm : Form
     }
 
     // ------------------------------------------------------------ where it goes
-    Screen Target()
+    Screen Target() { return Picked() ?? AutoScreen(); }
+    // the screen picked in the tray, Settings > SCREEN or at first start; null = automatic, or it's unplugged
+    Screen Picked()
     {
-        Screen[] all = Screen.AllScreens;
         if (cfg.monitor.Length > 0)
-            foreach (var s in all) if (string.Equals(s.DeviceName, cfg.monitor, StringComparison.OrdinalIgnoreCase)) return s;
-        foreach (var s in all)
-        {
-            double r = s.Bounds.Height > 0 ? (double)s.Bounds.Width / s.Bounds.Height : 0;
-            if (r >= 3.3 && r <= 3.8) return s;
-        }
-        return Screen.PrimaryScreen;
+            foreach (var s in Screen.AllScreens) if (string.Equals(s.DeviceName, cfg.monitor, StringComparison.OrdinalIgnoreCase)) return s;
+        return null;
+    }
+    static Screen AutoScreen()
+    {
+        Screen best = null;
+        foreach (var s in Screen.AllScreens)
+            if (IsWide(s) && (best == null || WideRank(s) < WideRank(best))) best = s;
+        return best ?? Screen.PrimaryScreen;
+    }
+    // the number the page, the tray and IDENTIFY all show: Windows' own (\\.\DISPLAY2 is 2)
+    static int ScreenNo(Screen s)
+    {
+        string d = s.DeviceName ?? ""; int i = d.Length;
+        while (i > 0 && char.IsDigit(d[i - 1])) i--;
+        int n; return int.TryParse(d.Substring(i), out n) ? n : 0;
+    }
+    static bool IsWide(Screen s)
+    {
+        double r = s.Bounds.Height > 0 ? (double)s.Bounds.Width / s.Bounds.Height : 0;
+        return r >= 3.3 && r <= 3.8;
+    }
+    // more than one 32:9 screen: the Edge's own size first,
+    // then one that isn't the main screen, then the smallest
+    static long WideRank(Screen s)
+    {
+        bool edge = s.Bounds.Width == 2560 && s.Bounds.Height == 720;
+        return (edge ? 0L : 2L << 40) + (s.Primary ? 1L << 40 : 0L) + (long)s.Bounds.Width * s.Bounds.Height;
     }
 
     bool placed;
@@ -1108,9 +1692,10 @@ class DashForm : Form
             if (cfg.winW > 0 && cfg.winH > 0) Bounds = new Rectangle(cfg.winX, cfg.winY, cfg.winW, cfg.winH);
             else
             {
-                Screen other = null;
-                foreach (var s in Screen.AllScreens)
-                    if (!s.Primary && (other == null || s.WorkingArea.Width * s.WorkingArea.Height > other.WorkingArea.Width * other.WorkingArea.Height)) other = s;
+                Screen other = Picked();
+                if (other == null)
+                    foreach (var s in Screen.AllScreens)
+                        if (!s.Primary && (other == null || s.WorkingArea.Width * s.WorkingArea.Height > other.WorkingArea.Width * other.WorkingArea.Height)) other = s;
                 Rectangle a = other != null ? other.WorkingArea : wa;
                 double w = Math.Min(a.Width * 0.95, Math.Min(MAX_H, Math.Max(MIN_H, a.Height * 0.8)) * A_MIN);
                 double h = w / A_MIN;
@@ -1456,6 +2041,12 @@ class DashForm : Form
                     TellHost();
                 });
             }
+            else if (msg.Contains("\"type\":\"screen-set\"")) { string m6 = msg; if (!Solo) BeginInvoke((Action)delegate { SetScreen(GameOverlay.Field(m6, "monitor"), GameOverlay.Field(m6, "mode")); }); }
+            else if (msg.Contains("\"type\":\"identify\"")) { if (!Solo) BeginInvoke((Action)Identify); }
+            else if (msg.Contains("\"type\":\"inputs-set\"")) { string m7 = msg; if (!Solo) BeginInvoke((Action)delegate { if (inputs != null) inputs.Set(m7); }); }
+            else if (msg.Contains("\"type\":\"inputs-seat\"")) { bool seatOn = msg.Contains("\"on\":true"); if (!Solo) BeginInvoke((Action)delegate { if (inputs != null) inputs.Seated = seatOn; }); }
+            else if (msg.Contains("\"type\":\"inputs-test\"")) { if (!Solo) BeginInvoke((Action)delegate { if (inputs != null) inputs.Test(); }); }
+            else if (msg.Contains("\"type\":\"inputs-cal\"")) { if (!Solo) BeginInvoke((Action)delegate { if (inputs != null) inputs.Calibrate(); }); }
             else if (msg.Contains("\"type\":\"overlay-test\"")) { if (!Solo) BeginInvoke((Action)delegate { if (overlay != null) overlay.Test(); }); }
             else if (msg.Contains("\"type\":\"overlay-done\"")) { string m4 = msg; if (!Solo) BeginInvoke((Action)delegate { if (overlay != null) overlay.Done(GameOverlay.Field(m4, "id")); }); }
             else if (msg.Contains("\"type\":\"overlay\"")) { string m4 = msg; if (!Solo) BeginInvoke((Action)delegate { if (overlay != null) overlay.ShowNote(m4); }); }
@@ -1596,9 +2187,11 @@ class DashForm : Form
         FillMenu(menu);
         tray.ContextMenuStrip = menu;
         overlay = new GameOverlay(Log, OverlayBlocked) { On = cfg.overlay, BannerScale = SizeOf(cfg.overlaySize) };
+        inputs = new InputStrip(Log, m => { try { if (core != null) core.PostWebMessageAsString(m); } catch { } });   // stick inputs: off until the page sends what to show
         Log("game overlay " + (cfg.overlay ? "on" : "off") + (GameOverlay.AnyWindow ? " (test: over any window)" : ""));
     }
     GameOverlay overlay;
+    InputStrip inputs;
     bool overlayBlockedSaid;
     static float SizeOf(string s) { return s == "s" ? 0.8f : s == "l" ? 1.3f : 1f; }
     // Star Citizen in exclusive Fullscreen: nothing can show over it, so say so once
@@ -1637,31 +2230,34 @@ class DashForm : Form
             reset.Click += delegate { cfg.winW = 0; placed = false; PlaceWindow(); Remember(); };
             menu.Items.Add(reset);
         }
-        var show = new ToolStripMenuItem("Display");
-        foreach (var opt in new[] { new[] { "auto", "Automatic (the 32:9 screen if there is one)" }, new[] { "edge", "Fill a 32:9 screen" }, new[] { "window", "Floating window" } })
-        {
-            string m = opt[0];
-            var it = new ToolStripMenuItem(opt[1]);
-            it.Checked = cfg.mode == m;
-            it.Click += delegate { if (cfg.mode != m) { cfg.mode = m; SaveSettings(); Relaunch(); } };
-            show.DropDownItems.Add(it);
-        }
-        menu.Items.Add(show);
-        var screens = new ToolStripMenuItem("Show on screen");
-        screens.Visible = !Windowed;
-        var auto = new ToolStripMenuItem("The 32:9 one (automatic)");
+        // one Screen menu (7 Dec): the same choices as Settings > SCREEN, numbered as on its map
+        var scr = new ToolStripMenuItem("Screen");
+        var auto = new ToolStripMenuItem("Automatic (the Edge-sized screen, or a 32:9 one)");
         auto.Checked = cfg.monitor.Length == 0;
-        auto.Click += delegate { cfg.monitor = ""; SaveSettings(); Place(); };
-        screens.DropDownItems.Add(auto);
+        auto.Click += delegate { SetScreen("", cfg.mode); };
+        scr.DropDownItems.Add(auto);
         foreach (var s in Screen.AllScreens)
         {
-            var it = new ToolStripMenuItem(s.DeviceName.Replace("\\\\.\\", "") + "   " + s.Bounds.Width + " x " + s.Bounds.Height + (s.Primary ? "   (main)" : ""));
+            var it = new ToolStripMenuItem(ScreenNo(s) + "   " + s.Bounds.Width + " x " + s.Bounds.Height + (s.Primary ? "   (main)" : ""));
             string dev = s.DeviceName;
             it.Checked = string.Equals(cfg.monitor, dev, StringComparison.OrdinalIgnoreCase);
-            it.Click += delegate { cfg.monitor = dev; SaveSettings(); Place(); };
-            screens.DropDownItems.Add(it);
+            it.Click += delegate { SetScreen(dev, cfg.mode); };
+            scr.DropDownItems.Add(it);
         }
-        menu.Items.Add(screens);
+        scr.DropDownItems.Add(new ToolStripSeparator());
+        var fill = new ToolStripMenuItem("Fill the screen");
+        fill.Checked = !Windowed;
+        fill.Click += delegate { if (Windowed) SetScreen(cfg.monitor, "edge"); };
+        scr.DropDownItems.Add(fill);
+        var flo = new ToolStripMenuItem("Floating window");
+        flo.Checked = Windowed;
+        flo.Click += delegate { if (!Windowed) SetScreen(cfg.monitor, "window"); };
+        scr.DropDownItems.Add(flo);
+        scr.DropDownItems.Add(new ToolStripSeparator());
+        var idf = new ToolStripMenuItem("Identify screens");
+        idf.Click += delegate { Identify(); };
+        scr.DropDownItems.Add(idf);
+        menu.Items.Add(scr);
         var ov = new ToolStripMenuItem("Game overlay (invites over the game - Borderless)");
         ov.Checked = cfg.overlay;
         ov.Click += delegate { cfg.overlay = !cfg.overlay; SaveSettings(); if (overlay != null) overlay.On = cfg.overlay; Log("game overlay " + (cfg.overlay ? "on" : "off")); TellHost(); };

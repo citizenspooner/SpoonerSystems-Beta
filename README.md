@@ -10,7 +10,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.49 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.50 - for invited testers. Please don't share the files or the link.**
 
 Unofficial and fan-made: not affiliated with, endorsed or supported by Cloud
 Imperium or Corsair (please don't ask CIG support about it). Star Citizen(R),
@@ -48,6 +48,11 @@ new and not code-signed. Click **More info**, then **Run anyway**.
 
 ## First start
 
+The first time it opens, one window walks you through four steps: the terms,
+**which screen** it shows on (and whether it fills that screen or floats in a
+window), signing in with Twitch or Discord for the social side (or not), and
+notifications over the game. Then:
+
 1. Tap the **spanner** (top right) to open Settings.
 2. Under **Game Folders**, click **FIND**. If it doesn't find your game, click
    **ADD FOLDER** and pick the folder that holds `LIVE` (and `PTU`), usually
@@ -62,22 +67,40 @@ Until the game is sending data, the dash runs a demo so you can look around.
 
 ## How it shows on screen
 
-- With a 32:9 screen (like the Corsair Xeneon Edge), it fills that screen.
+- You pick the screen at first start. **Settings > SCREEN** changes it any
+  time: a map of your screens, **AUTOMATIC**, **FILL THE SCREEN** or
+  **FLOATING WINDOW**, and **IDENTIFY SCREENS** (shows each screen's number
+  on it). Switching between filling and floating restarts the app.
+- On **AUTOMATIC** it fills a 2560 x 720 screen (like the Corsair Xeneon Edge),
+  else another 32:9 screen that isn't your main one.
 - Otherwise it opens as a **floating window**: drag any edge to resize it
   (16:9 up to 32:9), drag an empty part of the top bar to move it, and click
   the **pin** to keep it on top of the game.
 - It has a taskbar button like any app: click it to minimise or bring it
   back, right-click it and **Close window** to quit.
-- Right-click the **tray icon** (bottom right of the taskbar) to change
-  **Display**, keep it on top, reload, or **Quit**. Double-click the tray icon
+- Right-click the **tray icon** (bottom right of the taskbar) to change the
+  **Screen**, keep it on top, reload, or **Quit**. Double-click the tray icon
   to bring the window to the front.
-- **Game overlay** (on-screen notifications; the app asks ON or OFF the first
-  time, and tray icon > Game overlay changes it):
+- **Game overlay** (on-screen notifications; set at first start, and
+  Settings > ON-SCREEN NOTIFICATIONS or tray icon > Game overlay changes it):
   invites, friend requests, join requests and beacons also show as a banner at
   the top of the game's screen while Star Citizen is in front, so you know to
   answer in the app. You can't click it and it never takes the mouse or
   keyboard from the game. It needs the game in **Borderless** (Windows lets
   nothing draw over exclusive Fullscreen), and it's hidden from OBS.
+- **Stick inputs** (Settings > STICK INPUTS, off until you turn it on): what
+  your ship is being told to do, drawn over the game: a STRAFE box and a PITCH ·
+  YAW box with a dot each, BOOST and ROLL stacked between them, and an up/down
+  bar beside the strafe box. Each one follows whatever you've bound to it in
+  your Star Citizen keybinds: stick axes (with the game's own invert settings),
+  stick buttons, keys and mouse buttons. Mouse steering isn't shown (the game
+  doesn't say where its mouse "stick" is). Stick not resting in the middle? Let
+  go of it and press **CALIBRATE**. Drag it on the little screen in Settings to
+  place it (bottom middle to start); show it only while you're in a seat, or
+  always; three sizes and a background you can see through. Like the banner it
+  needs **Borderless** and can't be clicked; unlike the banner, OBS can capture
+  it, for showing your inputs on stream. The keys are only checked as held or
+  not, for the ones you've bound, and nothing is kept.
 
 It never takes the keyboard from the game: clicking it doesn't pull the game
 out of focus.
@@ -116,7 +139,10 @@ out of focus.
   - **YOUR DEVICES**: your sticks and pedals. Press a button or move an axis
     and every row using it lights up. Click a device to see only its binds.
   - **PROFILES**: save your binds to give to friends (**SHARE**), and load
-    someone else's, either replacing yours or adding to them.
+    someone else's, either replacing yours or adding to them (with the game
+    closed). Setting up sticks for the first time, or the game is open? Use
+    **PUT IN THE GAME'S PROFILES**, then pick it in the game under Options >
+    Keybindings > Control Profiles.
 - **Layout**: hold a tab, tile or panel title for half a second, then drag it
   onto another to swap them. Settings > Layout puts everything back.
 - **MFD tab**: pick the page for each screen from its name at the bottom.
