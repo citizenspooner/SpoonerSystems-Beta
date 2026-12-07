@@ -10,7 +10,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.50 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.51 - for invited testers. Please don't share the files or the link.**
 
 Unofficial and fan-made: not affiliated with, endorsed or supported by Cloud
 Imperium or Corsair (please don't ask CIG support about it). Star Citizen(R),
@@ -53,8 +53,9 @@ The first time it opens, one window walks you through four steps: the terms,
 window), signing in with Twitch or Discord for the social side (or not), and
 notifications over the game. Then:
 
-1. Tap the **spanner** (top right) to open Settings.
-2. Under **Game Folders**, click **FIND**. If it doesn't find your game, click
+1. Tap the **spanner** (top right) to open Settings. Its sections are down the
+   left, and **FIND A SETTING** at the top finds any setting by name.
+2. In **GAME AND KEYS**, under **Game Folders**, click **FIND**. If it doesn't find your game, click
    **ADD FOLDER** and pick the folder that holds `LIVE` (and `PTU`), usually
    `C:\Program Files\Roberts Space Industries\StarCitizen`.
 3. If a build shows a cross next to "TELEMETRY IN USER.CFG", click
@@ -67,7 +68,7 @@ Until the game is sending data, the dash runs a demo so you can look around.
 
 ## How it shows on screen
 
-- You pick the screen at first start. **Settings > SCREEN** changes it any
+- You pick the screen at first start. **Settings > GENERAL > SCREEN** changes it any
   time: a map of your screens, **AUTOMATIC**, **FILL THE SCREEN** or
   **FLOATING WINDOW**, and **IDENTIFY SCREENS** (shows each screen's number
   on it). Switching between filling and floating restarts the app.
@@ -82,13 +83,13 @@ Until the game is sending data, the dash runs a demo so you can look around.
   **Screen**, keep it on top, reload, or **Quit**. Double-click the tray icon
   to bring the window to the front.
 - **Game overlay** (on-screen notifications; set at first start, and
-  Settings > ON-SCREEN NOTIFICATIONS or tray icon > Game overlay changes it):
+  Settings > OVER THE GAME or tray icon > Game overlay changes it):
   invites, friend requests, join requests and beacons also show as a banner at
   the top of the game's screen while Star Citizen is in front, so you know to
   answer in the app. You can't click it and it never takes the mouse or
   keyboard from the game. It needs the game in **Borderless** (Windows lets
   nothing draw over exclusive Fullscreen), and it's hidden from OBS.
-- **Stick inputs** (Settings > STICK INPUTS, off until you turn it on): what
+- **Stick inputs** (Settings > OVER THE GAME, off until you turn it on): what
   your ship is being told to do, drawn over the game: a STRAFE box and a PITCH ·
   YAW box with a dot each, BOOST and ROLL stacked between them, and an up/down
   bar beside the strafe box. Each one follows whatever you've bound to it in
@@ -116,15 +117,16 @@ out of focus.
     drag an edge to resize it (from half to twice its size; it keeps its
     shape), and use the pin and X in its corner. The MFD tab always keeps four
     MFDs: the screen that showed a page you popped out moves on to another one.
-  - Settings > **TABS** turns tabs you don't use off the bar.
+  - Settings > LOOK AND LAYOUT > **TABS ON THE BAR** turns tabs you don't use off the bar.
 - **Cockpit lock**: stops accidental clicks. To unlock with the mouse,
   **hold** the lock button for a second.
 - **Buttons that press keys** (power, landing gear, lights, flight assists,
   countermeasures...): the dash presses *your* keybind for that action, and
   only while Star Citizen is the window in front.
-  - Settings > **Keybinds** lists what it can press. It reads your own
+  - Settings > GAME AND KEYS > **DASH BUTTON KEYS** says how many it can press,
+    and **THE DASH PRESSES** in the KEYBINDS tab lists them. It reads your own
     keybinds; the dash can only press keyboard keys, not stick buttons.
-  - **ADD KEYBOARD KEYS FOR THE REST** gives any action without a keyboard key
+  - **ADD KEYS FOR THE REST** gives any action without a keyboard key
     a spare one. It only changes your keybind file with the game closed, and
     backs it up first.
 - **KEYBINDS tab** (new): every action in the game, with your binds beside the
@@ -138,16 +140,20 @@ out of focus.
     Changes you make in the game's own controls menu show here when you leave it.
   - **YOUR DEVICES**: your sticks and pedals. Press a button or move an axis
     and every row using it lights up. Click a device to see only its binds.
+  - **Controller** (Xbox-style, the game's "gamepad"): press a button on it
+    and it gets its own CONTROLLER column and card. Bind, find and search work
+    as for the other devices. A PlayStation pad counts only through Steam Input
+    or DS4Windows; otherwise the game treats it as a stick.
   - **PROFILES**: save your binds to give to friends (**SHARE**), and load
     someone else's, either replacing yours or adding to them (with the game
     closed). Setting up sticks for the first time, or the game is open? Use
     **PUT IN THE GAME'S PROFILES**, then pick it in the game under Options >
     Keybindings > Control Profiles.
 - **Layout**: hold a tab, tile or panel title for half a second, then drag it
-  onto another to swap them. Settings > Layout puts everything back.
+  onto another to swap them. **PUT MOVED THINGS BACK** (Settings > LOOK AND LAYOUT) undoes it.
 - **MFD tab**: pick the page for each screen from its name at the bottom.
 - **Ship hologram**: by default it follows your ship, banking into turns and
-  pitching with climbs. Drag it to look around. Settings > Ship Rotation has
+  pitching with climbs. Drag it to look around. Settings > GENERAL > **SHIP HOLOGRAM** has
   other options.
 - **SOCIAL tab** (new, an early test): a party with your friends while you play.
   - Press **START A PARTY** for a short code, and give it to your friends. They
@@ -212,7 +218,7 @@ out of focus.
 
 The app checks for new versions by itself. When one is out, an amber
 **UPDATE AVAILABLE** line appears under the name at the top: click it (or go to
-Settings > **Updates**) and press **INSTALL**. It downloads the update, installs
+Settings > **HELP AND UPDATES**) and press **INSTALL**. It downloads the update, installs
 it and restarts. Your settings are kept.
 
 ## Good to know
@@ -220,7 +226,7 @@ it and restarts. Your settings are kept.
 - Everything runs on your PC, and the dash's own page is only served to this PC.
   What does leave it is listed in LICENSE (section 6). Once a day the app tells
   the party server it's running, with a random number it made for itself and its
-  version, so we know how many people use it; **Settings > COUNT ME** turns that
+  version, so we know how many people use it; **COUNT ME** (Settings > HELP AND UPDATES) turns that
   off. And while you're in a party on the SOCIAL tab, your player name, ship, hull,
   shields, flight mode, speed and the place you're in are sent to the party
   server (party.citizenspooner.com) for the others in that party. Nothing is
@@ -231,7 +237,7 @@ it and restarts. Your settings are kept.
   ADD FRIEND; once they accept, you see when each other is online and can
   invite each other straight to a party. Your friends list is kept on your PC,
   unless you **sign in with Twitch or Discord** (asked once at the start, or
-  Settings > ACCOUNT): then it's kept with your account and comes back on
+  Settings > SOCIAL AND ACCOUNT): then it's kept with your account and comes back on
   another PC or after a reinstall. Signing in with the other one too links them:
   one friends list and org, and either sign-in gets you to it (the app asks
   first). Everyone is shown by their Star Citizen name; a sign-in only shows
@@ -244,7 +250,7 @@ it and restarts. Your settings are kept.
   **JOIN** (an open party: you go straight in) or **REQUEST** (a private party:
   its leader gets asked and lets you in or not), and the party sees who joined.
   The **+** next to FRIENDS shows your friend code, and sends a request by
-  someone else's. Settings > **MOVE TO A NEW APP** links two copies of the app
+  someone else's. **MOVE TO A NEW APP** (Settings > SOCIAL AND ACCOUNT) links two copies of the app
   (another PC, a reinstall) so they share one friends list. Friends in your org
   show its tag by their name, and the panel's **ORG** view lists just them.
 - **Beacons** (SOCIAL > BEACON): call for **medical help**, **reinforcements**,
@@ -279,16 +285,16 @@ Open the **Issues** tab on this page and choose **Bug report** or
 **Suggestion**. For a bug, please attach a crash report, and a screenshot if
 you can:
 
-- **Settings > SEND REPORT** sends the app's logs, your settings and your game
+- **Settings > HELP AND UPDATES > SEND REPORT** sends the app's logs, your settings and your game
   handle straight to Spooner Systems, into a private place only the developer
   can see (your Windows username is taken out first). After a crash the
   app also asks, once, whether to send one. Nothing is sent unless you choose to.
-- **Settings > SAVE CRASH REPORT** (or **Save a crash report** in the tray
+- **SAVE CRASH REPORT** in the same place (or **Save a crash report** in the tray
   icon's menu, if the app won't show) puts `SpoonerSystems-report-(date and time).zip`
   on your Desktop. It holds the app's logs, any crash files, and your settings
   and window files. This one stays on your PC: you attach it yourself.
 - If the app won't start at all, the same files are in the app's `data` folder.
-- **Settings > SEND GAME CRASH** is for when Star Citizen itself crashes. It sends
+- **SEND GAME CRASH**, there too, is for when Star Citizen itself crashes. It sends
   the game's own crash notes (its log, its build and graphics details, and the
   Easy Anti-Cheat log), with your Windows username, account number and IP
   addresses taken out. Only when you press it.

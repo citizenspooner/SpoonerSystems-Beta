@@ -73,9 +73,11 @@ static class Native
     [DllImport("user32.dll", EntryPoint = "ReleaseCapture")] public static extern bool ReleaseMouse();
     [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
-    [DllImport("kernel32.dll")] public static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+    [DllImport("kernel32.dll", SetLastError = true)] public static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
     [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern bool QueryFullProcessImageName(IntPtr h, uint flags, System.Text.StringBuilder name, ref uint size);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool QueryFullProcessImageName(IntPtr h, uint flags, System.Text.StringBuilder name, ref uint size);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
 
     [StructLayout(LayoutKind.Sequential)] public struct MOUSEINPUT { public int dx, dy; public uint mouseData, dwFlags, time; public IntPtr dwExtraInfo; }
     [StructLayout(LayoutKind.Sequential)] public struct KEYBDINPUT { public ushort wVk, wScan; public uint dwFlags, time; public IntPtr dwExtraInfo; }
@@ -194,25 +196,63 @@ static class Keys
     }
 
     // which game is in front: "LIVE", "PTU" ... or null if it is not Star Citizen
+    // (whyNot then says what is in front, for the log)
+    public static string whyNot = "";
+    public static bool guessed;                    // the build is a guess: the window was known, the program could not be read
+    public static IntPtr lastGame = IntPtr.Zero;   // Star Citizen's window, the last time it was in front
+    public static Action<string> Say;              // the app log
+    static string lastBuild;
+    static bool saidGuess;
     public static string GameInFront()
     {
         IntPtr h = Native.GetForegroundWindow();
+        guessed = false;
+        if (h == IntPtr.Zero) { whyNot = "no window is in front"; return null; }
         uint pid;
         Native.GetWindowThreadProcessId(h, out pid);
         IntPtr ph = Native.OpenProcess(0x1000, false, pid);          // PROCESS_QUERY_LIMITED_INFORMATION
-        if (ph == IntPtr.Zero) return null;
-        try
+        int err = ph == IntPtr.Zero ? Marshal.GetLastWin32Error() : 0;
+        if (ph != IntPtr.Zero)
         {
-            var sb = new System.Text.StringBuilder(1024);
-            uint n = (uint)sb.Capacity;
-            if (!Native.QueryFullProcessImageName(ph, 0, sb, ref n)) return null;
-            string path = sb.ToString();
-            if (!string.Equals(Path.GetFileName(path), "StarCitizen.exe", StringComparison.OrdinalIgnoreCase)) return null;
-            // ...\StarCitizen\LIVE\Bin64\StarCitizen.exe -> LIVE
-            string bin = Path.GetDirectoryName(path);
-            return Path.GetFileName(Path.GetDirectoryName(bin)).ToUpperInvariant();
+            try
+            {
+                var sb = new System.Text.StringBuilder(1024);
+                uint n = (uint)sb.Capacity;
+                if (Native.QueryFullProcessImageName(ph, 0, sb, ref n))
+                {
+                    string path = sb.ToString();
+                    if (!string.Equals(Path.GetFileName(path), "StarCitizen.exe", StringComparison.OrdinalIgnoreCase))
+                    { whyNot = "the window in front is " + Path.GetFileName(path); return null; }
+                    // ...\StarCitizen\LIVE\Bin64\StarCitizen.exe -> LIVE
+                    string bin = Path.GetDirectoryName(path);
+                    lastBuild = Path.GetFileName(Path.GetDirectoryName(bin)).ToUpperInvariant();
+                    lastGame = h;
+                    return lastBuild;
+                }
+                err = Marshal.GetLastWin32Error();
+            }
+            finally { Native.CloseHandle(ph); }
         }
-        finally { Native.CloseHandle(ph); }
+        // Windows would not say which program it is.
+        // Know Star Citizen by its window instead: its window class, or its exact title. A browser
+        // tab about the game is never just "Star Citizen", so nothing else can pass for it.
+        var t = new System.Text.StringBuilder(256); Native.GetWindowText(h, t, t.Capacity);
+        var c = new System.Text.StringBuilder(256); Native.GetClassName(h, c, c.Capacity);
+        string title = t.ToString().Trim(), cls = c.ToString();
+        if (cls == "CryENGINE" || title == "Star Citizen")
+        {
+            guessed = lastBuild == null;
+            lastGame = h;
+            if (!saidGuess && Say != null)
+            {
+                saidGuess = true;
+                Say("game check: Windows would not name the program in front (error " + err + "), so Star Citizen was known by its window ('" +
+                    title + "', " + cls + ")" + (guessed ? ", build taken as LIVE" : ", build taken as " + lastBuild));
+            }
+            return lastBuild ?? "LIVE";
+        }
+        whyNot = "Windows would not name the program in front (error " + err + "), and its window ('" + title + "', " + cls + ") is not Star Citizen's";
+        return null;
     }
 
     // Press and release, with modifiers held around the key. Blocks for holdMs.
@@ -1157,6 +1197,7 @@ class DashForm : Form
         solo = soloTab ?? "";
         owner = main;
         env = sharedEnv;
+        if (Keys.Say == null) Keys.Say = Log;
         root = Path.GetDirectoryName(Path.GetDirectoryName(Application.ExecutablePath));   // bin\ -> app folder
         data = Path.Combine(root, "data");
         Directory.CreateDirectory(data);
@@ -1197,7 +1238,7 @@ class DashForm : Form
         keeper.Start();
         lockTimer = new System.Windows.Forms.Timer();
         lockTimer.Interval = 200;
-        lockTimer.Tick += delegate { Fence(); Home(); };
+        lockTimer.Tick += delegate { PinCheck(); Fence(); Home(); };
         lockTimer.Start();
         Load += async delegate { await Start(); };
     }
@@ -1259,6 +1300,7 @@ class DashForm : Form
             {
                 ForwardMouse(m); m.Result = IntPtr.Zero; return;
             }
+            if (m.Msg == 0x024C && touching) TouchEnded();                   // WM_POINTERCAPTURECHANGED: the touch was taken away
             if (m.Msg >= 0x0245 && m.Msg <= 0x024A && ForwardPointer(m)) { m.Result = IntPtr.Zero; return; }
         }
         base.WndProc(ref m);
@@ -1568,12 +1610,15 @@ class DashForm : Form
         // game's screen, and Star Citizen drops into its free cursor (as if F were
         // pressed). When the finger lifts, the pointer and the game's mouse lock
         // go back where they were.
-        if (m.Msg == 0x0246) { touching = true; touchInGame = haveHome && Keys.GameInFront() != null; }        // WM_POINTERDOWN
-        else if (m.Msg == 0x0247)                                                                              // WM_POINTERUP
+        if (m.Msg == 0x0246)                                                                                   // WM_POINTERDOWN
         {
-            touching = false;
-            if (touchInGame) { touchInGame = false; GiveBackSoon(); }
+            touching = true;
+            string g = Keys.GameInFront();
+            touchInGame = haveHome && g != null;
+            if (touchInGame) Pin();
+            else SayTouch(g);
         }
+        else if (m.Msg == 0x0247) TouchEnded();                                                                // WM_POINTERUP
         Native.POINTER_TOUCH_INFO ti;
         if (!Native.GetPointerTouchInfo(id, out ti)) return false;
         var pi = ti.pointerInfo;
@@ -1728,7 +1773,7 @@ class DashForm : Form
     void Home()
     {
         if (Keys.GameInFront() == null) { haveHome = false; haveClip = false; return; }
-        if (touching) return;
+        if (touching || pinned) return;
         Native.POINT c; if (!Native.GetCursorPos(out c)) return;
         if (Bounds.Contains(c.X, c.Y)) return;                  // on the dash: not where the game left it
         home = c; haveHome = true;
@@ -1750,6 +1795,55 @@ class DashForm : Form
         Native.SetCursorPos(home.X, home.Y);
         if (haveClip) { var r = homeClip; Native.ClipCursor(ref r); }
         if (!saidGiveBack) { saidGiveBack = true; Log("touch: pointer and the game's mouse lock put back after a tap"); }
+    }
+
+    void TouchEnded()
+    {
+        touching = false;
+        Unpin();
+        if (touchInGame) { touchInGame = false; GiveBackSoon(); }
+    }
+
+    // Held still for the whole touch (Gufflenut, report #36, 7 Dec: "made ship aim down/look down
+    // (cursor being dragged to the xeneon edge)"). Windows walks its pointer towards the finger;
+    // with the game's mouse lock that stops at the bottom of the game's screen, and the ship
+    // pitches down for as long as the finger stays on. Putting it back after the tap was too late:
+    // now it goes straight back where the game had it, and a one-pixel lock keeps it there
+    // until the finger lifts. The game's own lock comes back after.
+    bool pinned, saidPin;
+    long pinAt;
+    static bool pinAny; static Native.RECT pinRect;
+    void Pin()
+    {
+        if (pinned) return;                                     // a second finger: already held
+        Native.SetCursorPos(home.X, home.Y);
+        var r = new Native.RECT(); r.Left = home.X; r.Top = home.Y; r.Right = home.X + 1; r.Bottom = home.Y + 1;
+        if (!Native.ClipCursor(ref r)) return;
+        pinned = true; pinAny = true; pinRect = r; pinAt = Environment.TickCount;
+        if (!saidPin) { saidPin = true; Log("touch: game pointer held still while a finger is on the dash"); }
+    }
+
+    void Unpin()
+    {
+        if (!pinned) return;
+        pinned = false;
+        Native.RECT now; Native.GetClipCursor(out now);
+        if (!Same(now, pinRect)) return;                        // someone else has set one since: leave theirs
+        if (haveClip) { var r = homeClip; Native.ClipCursor(ref r); } else Native.ReleaseCursor(IntPtr.Zero);
+    }
+
+    // never left on: not once the finger is off, and never past 5 seconds of one touch
+    void PinCheck()
+    {
+        if (pinned && (!touching || Environment.TickCount - pinAt > 5000)) { Unpin(); if (touchInGame) { touchInGame = false; GiveBackSoon(); } }
+    }
+
+    // why a touch was not treated as one over the game (once per run each, for reports)
+    bool saidNoGame, saidNoHome;
+    void SayTouch(string game)
+    {
+        if (game == null) { if (!saidNoGame) { saidNoGame = true; Log("touch: not over the game - " + Keys.whyNot); } }
+        else if (!saidNoHome) { saidNoHome = true; Log("touch: Star Citizen is in front but the app has not seen where it keeps the pointer yet"); }
     }
 
     // ------------------------------------------------------------ the cursor fence
@@ -1816,15 +1910,23 @@ class DashForm : Form
     static Native.RECT lastFence; static bool anyFence;
     public static void FreeCursor()
     {
-        if (!anyFence) return;
+        if (!anyFence && !pinAny) return;
         Native.RECT now; Native.GetClipCursor(out now);
-        if (Same(now, lastFence)) Native.ReleaseCursor(IntPtr.Zero);
+        if ((anyFence && Same(now, lastFence)) || (pinAny && Same(now, pinRect))) Native.ReleaseCursor(IntPtr.Zero);   // never leave the pointer held by a one-pixel lock
+    }
+
+    // one of this app's own windows is in front
+    static bool OursInFront()
+    {
+        uint pid; Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out pid);
+        return pid == (uint)Process.GetCurrentProcess().Id;
     }
 
     void OnPress(string msg)
     {
         string action = "", why = null, game = null, keys = null;
         int hold = 60;
+        bool handedBack = false;
         try
         {
             var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(msg);
@@ -1835,11 +1937,22 @@ class DashForm : Form
             else
             {
                 game = Keys.GameInFront();
-                if (game == null) why = "Star Citizen is not the window in front";
+                if (game == null && OursInFront() && Keys.lastGame != IntPtr.Zero && Native.IsWindow(Keys.lastGame))
+                {
+                    // The dash itself is in front - a text box still holding the keyboard, or a
+                    // click that brought the window forward. This window is the one in front, so Windows lets it
+                    // hand the front back to the game; then press.
+                    Native.SetForegroundWindow(Keys.lastGame);
+                    game = Keys.GameInFront();
+                    if (game != null) { handedBack = true; Log("press: the dash was the window in front - gave it back to Star Citizen first"); }
+                }
+                if (game == null) why = "Star Citizen is not the window in front" + (OursInFront() ? " - the dash is: click into the game once" : " (" + Keys.whyNot + ")");
                 else
                 {
                     var binds = d["binds"] as Dictionary<string, object>;
                     object k;
+                    // the build is a guess (Windows would not say which program it is): with keys for one build only, that's the one
+                    if (binds != null && Keys.guessed && !binds.ContainsKey(game) && binds.Count == 1) foreach (var b in binds.Keys) game = b;
                     if (binds == null || !binds.TryGetValue(game, out k) || k == null) why = "no keyboard key for it in " + game;
                     else keys = k.ToString();
                 }
@@ -1849,8 +1962,10 @@ class DashForm : Form
         List<int> codes = why == null ? Keys.Parse(keys) : null;
         if (why == null && codes == null) why = "the key '" + keys + "' is not one the dash knows how to press";
         string act = action, g = game, k2 = keys, w = why;
+        bool wait = handedBack;
         System.Threading.ThreadPool.QueueUserWorkItem(delegate
         {
+            if (wait) System.Threading.Thread.Sleep(80);          // let the game take the keyboard before the key goes in
             int res = w == null ? Keys.Press(codes, hold) : Keys.BLOCKED;
             bool ok = w == null && res == Keys.PRESSED;
             if (w == null && res == Keys.TOO_QUICK) w = "too quick - one press at a time";
@@ -2551,6 +2666,7 @@ class DashForm : Form
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
+        Unpin();                                                // never leave the game's pointer held
         if (Solo)
         {
             // the person closed it: back on the main bar. The app quitting: it opens again next time.

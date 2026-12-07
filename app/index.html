@@ -223,71 +223,131 @@
   <div id="settings">
     <div class="swrap">
     <div class="sbox panel">
-      <div class="ptitle"><span data-icon="wrench"></span>SETTINGS<span class="r">SAVED AS YOU GO</span></div>
-      <div class="srow wide" id="scrRow" style="display:none"><span>SCREEN<small>WHERE THE APP SHOWS · CHANGES AT ONCE</small></span><div class="scrset" id="scrSet"></div></div>
-      <div class="srow wide" id="socialRow"><span>SOCIAL FEATURES<small>FRIENDS, PARTIES, LOOKING FOR GROUP AND THE SOCIAL TAB</small></span><div class="seg3"><button data-social="1">ON</button><button data-social="0">OFF</button></div></div>
-      <div class="snote" id="socialNote">SOCIAL IS OFF: NO SOCIAL TAB, NO FRIENDS BUTTON AND NO PARTY PANELS. NOBODY CAN SEND YOU FRIEND REQUESTS, INVITES OR GROUP POP-UPS, AND THE APP DOESN'T CONTACT THE PARTY SERVER. YOUR FRIENDS LIST IS KEPT FOR WHEN YOU TURN IT BACK ON.</div>
-      <div class="ptitle" style="margin-top:6px"><span data-icon="contract"></span>GAME FOLDERS<span class="r">WHERE STAR CITIZEN IS · ADD AS MANY AS YOU HAVE (LIVE, PTU, TECH-PREVIEW...) · FOR CONTRACTS AND YOUR KEYBINDS</span></div>
-      <div class="srow wide"><input id="gameIn" class="pathbox" spellcheck="false" autocomplete="off" placeholder="TYPE A FOLDER AND PRESS ENTER TO ADD IT">
-        <div class="seg3"><button data-game="browse">ADD FOLDER</button><button data-game="find">FIND</button><button data-game="reset">DEFAULT</button></div></div>
-      <div class="gamestat" id="gameStat"></div>
-      <div class="srow wide" id="acctRow"><span>ACCOUNT<small id="acctWhen"></small></span><div class="seg3" id="acctBtns"></div></div>
-      <div class="srow wide" id="moveRow"><span>MOVE TO A NEW APP<small>YOUR FRIENDS GO WITH YOU</small></span><div class="seg3"><button data-move="get">GET A MOVE CODE</button><b id="moveCode"></b><input id="moveIn" class="pathbox" spellcheck="false" autocomplete="off" maxlength="9" placeholder="HAVE ONE? TYPE IT HERE"><button data-move="use">MOVE HERE</button></div></div>
-      <div class="snote" id="moveNote">MOVING TO ANOTHER PC OR A NEW COPY OF THE APP WITHOUT SIGNING IN? GET A MOVE CODE HERE, THEN TYPE IT INTO SETTINGS ON THE NEW ONE WITHIN 10 MINUTES: THE APPS ARE LINKED FROM THEN ON, WITH ONE FRIENDS LIST KEPT ON THE PARTY SERVER AND MIRRORED TO BOTH, SO A FRIEND ADDED OR REMOVED ON ONE IS ADDED OR REMOVED ON THE OTHER. SIGNED IN WITH TWITCH? JUST SIGN IN ON THE NEW ONE. <b class="mv-warn">DON'T SHOW A MOVE CODE ON STREAM: FOR 10 MINUTES, WHOEVER TYPES IT IN FIRST TAKES YOUR FRIENDS LIST. IT STAYS HIDDEN UNTIL YOU TAP IT.</b></div>
-      <div class="srow wide" id="ovRow"><span>ON-SCREEN NOTIFICATIONS<small>INVITES AND BEACONS OVER THE GAME</small></span><div class="seg3" id="ovBtns"><button data-ovon="1">ON</button><button data-ovon="0">OFF</button><span class="ovgap"></span><button data-ovsize="s">SMALL</button><button data-ovsize="m">MEDIUM</button><button data-ovsize="l">LARGE</button><span class="ovgap"></span><button data-ovtest="1">TEST</button></div><small class="note" id="ovNoApp"></small></div>
-      <div class="srow wide" id="inRow"><span>STICK INPUTS<small>YOUR STICKS OVER THE GAME, WHERE YOU PLACE THEM</small></span><div class="inset" id="inSet" style="display:none"></div><small class="note" id="inNoApp"></small></div>
-      <div class="srow wide"><span>SOMETHING WRONG?<small>SEND REPORT SENDS THE APP'S LOGS, SETTINGS AND YOUR GAME HANDLE</small></span><div class="seg3"><button data-act="sendreport">SEND REPORT</button><button data-act="crashreport">SAVE CRASH REPORT</button></div></div>
-      <div class="srow wide"><span>STAR CITIZEN CRASHED?<small id="gameCrashWhen"></small></span><div class="seg3"><button data-act="sendgamecrash">SEND GAME CRASH</button></div></div>
-      <div class="srow wide" id="countRow"><span>COUNT ME<small>ONCE A DAY: A RANDOM NUMBER AND THE VERSION, SO WE KNOW HOW MANY USE IT</small></span><div class="seg3"><button data-count="1">ON</button><button data-count="0">OFF</button></div></div>
-      <div class="srow wide"><span>SLOW, OR CRASHING?<small id="memWhen"></small></span><div class="seg3"><button data-act="memcheck">CHECK MEMORY</button></div></div>
-      <div class="updsec" id="updSec">
-        <div class="ptitle" style="margin-top:6px"><span data-icon="gear"></span>UPDATES</div>
-        <div class="srow wide"><div class="seg3"><button data-upd="check">CHECK FOR UPDATES</button><button data-upd="install" id="updInstall">INSTALL</button></div></div>
-        <div class="srow wide" id="autoUpdRow"><span>UPDATE WHEN THE APP STARTS<small>AN UPDATE THAT'S OUT WHEN YOU OPEN THE APP DOWNLOADS AND INSTALLS BY ITSELF</small></span><div class="seg3"><button data-au="1">ON</button><button data-au="0">OFF</button></div></div>
-        <div class="updinfo"><span id="updVer"></span><span id="updStat"></span></div>
-        <div class="snote updnotes" id="updNotes"></div>
-      </div>
-      <div class="ptitle" style="margin-top:6px"><span data-icon="gear"></span>GENERAL</div>
-      <div class="srow"><span>DATA SOURCE</span><div class="seg3" data-set="source"><button data-v="auto">AUTO</button><button data-v="demo">DEMO</button><button data-v="live">LIVE ONLY</button></div></div>
-      <div class="srow"><span>DEMO SCENE</span><div class="seg3" data-set="scene"><button data-v="cycle">CYCLE</button><button data-v="flight">FLIGHT</button><button data-v="combat">COMBAT</button><button data-v="foot">ON FOOT</button></div></div>
-      <div class="srow"><span>COCKPIT LOCK BLOCKS</span><div class="seg3" data-set="lockMode"><button data-v="mouse">MOUSE ONLY</button><button data-v="all">MOUSE + TOUCH</button></div></div>
-      <div class="srow"><span>SHIP ROTATION</span><div class="seg3" data-set="spin"><button data-v="follow">FOLLOW MY SHIP</button><button data-v="on">SLOW SPIN</button><button data-v="off">STILL</button></div></div>
-      <div class="srow"><span>CONTRACTS</span><div class="seg3" data-set="drawerAuto"><button data-v="on">OPEN ON NEW</button><button data-v="off">STAY CLOSED</button></div></div>
-      <div class="srow"><span>SHOWING</span><div class="seg3" data-set="units"><button data-v="metric">M / M·S</button><button data-v="km">KM / KM·H</button></div></div>
-      <div class="srow wide"><span>TABS<small>ON THE BAR · RIGHT-CLICK A TAB TO OPEN IT IN ITS OWN WINDOW</small></span><div class="seg3" id="tabPick"></div></div>
-      <div class="ptitle" style="margin-top:6px"><span data-icon="panels"></span>CUSTOMISE PANELS<span class="r">TURN A PANEL OFF AND THE REST OF THE PAGE GROWS INTO ITS SPACE · OR TAP EDIT PANELS AT THE TOP</span></div>
-      <div class="pnlset" id="panelPick"></div>
-      <div class="ptitle" style="margin-top:6px"><span data-icon="light"></span>ACCENT COLOUR<span class="r">THE HOLOGRAM AND EVERY HIGHLIGHT · WARNINGS STAY AMBER AND RED</span></div>
-      <div class="srow wide"><div class="accents" id="accents"></div>
-        <label class="hexbox"><i id="hexDot"></i>#<input id="hexIn" maxlength="7" spellcheck="false" autocomplete="off"></label></div>
-      <div class="ptitle" style="margin-top:6px"><span data-icon="ship"></span>LAYOUT<span class="r">HOLD A TAB, A TILE OR A PANEL'S TITLE FOR HALF A SECOND, THEN DRAG IT ONTO A LIT BOX: THEY SWAP</span></div>
-      <div class="srow wide"><div class="seg3"><button data-layout="reset">PUT EVERYTHING BACK</button></div></div>
-      <details class="sfold" id="bindFold">
-        <summary class="ptitle" style="margin-top:6px"><span data-icon="gear"></span>KEYBINDS<i class="sfold-arrow"></i><span class="r">WHAT THE DASH PRESSES · TAP TO SHOW · KEYBOARD KEYS ONLY</span></summary>
-        <div class="srow wide"><div class="seg3"><button data-scanbinds="1">SCAN KEYBINDS</button><button data-assignbinds="1">ADD KEYBOARD KEYS FOR THE REST</button></div><span class="scount" id="bindSum"></span></div>
-        <div class="snote" id="bindAssign"></div>
-        <div class="bindlist" id="bindList"></div>
-      </details>
-      <div class="devonly">
-      <div class="ptitle" style="margin-top:6px"><span data-icon="ship"></span>DEMO SHIP<span class="r">THE SHIP THE DEMO FLIES</span></div>
-      <div class="srow wide"><span>EVERY SHIP</span><div class="seg3"><button data-hangar="1">OPEN THE HANGAR · SEE EVERY MODEL BIG</button></div></div>
-      <div class="srow wide shipfilter"><div class="searchbox"><input id="shipSearch" class="pathbox" spellcheck="false" autocomplete="off" placeholder="SEARCH: NAME, MAKER OR CODE"><button id="shipClear" title="Clear the search">CLEAR &#10005;</button></div>
-        <div class="seg3" id="shipKind"><button data-kind="">ALL</button><button data-kind="spaceship">SHIPS</button><button data-kind="ground">GROUND</button><button data-kind="hover">HOVER</button></div>
-        <span class="scount" id="shipCount"></span></div>
-      <div class="smakers" id="shipMakers"></div>
-      <div class="shipgrid" id="shipgrid"></div>
-      <div class="snote" id="snote"></div>
-      <div class="devonly limwrap">
-        <div class="ptitle" style="margin-top:6px"><span data-icon="gear"></span>PARTY SERVER LIMITS<span class="r">YOUR DEV COPY ONLY - NEVER IN A RELEASE</span></div>
-        <div class="srow wide"><span>ADMIN KEY<small>RAILWAY'S ADMIN_KEY</small></span><div class="seg3"><input id="limKey" class="pathbox" type="password" spellcheck="false" autocomplete="off" placeholder="PASTE IT ONCE - KEPT ON THIS PC"><button data-lim="load">LOAD</button><button data-lim="save">SAVE</button><button data-lim="defaults">DEFAULTS</button></div></div>
-        <div class="snote" id="limUsers"></div>
-        <div class="snote" id="limStat">Load to see and change the party server's limits. Changes apply at once, for everyone.</div>
-        <div class="limgrid" id="limGrid"></div>
-      </div>
-      <div class="ptitle" style="margin-top:6px"><span data-icon="gear"></span>ABOUT</div>
-      <div class="snote">UNOFFICIAL AND FAN-MADE: NOT AFFILIATED WITH, ENDORSED OR SUPPORTED BY CLOUD IMPERIUM OR CORSAIR - PLEASE DON'T ASK CIG SUPPORT ABOUT IT. STAR CITIZEN(R), SQUADRON 42(R), RSI(R) AND CLOUD IMPERIUM(R) ARE TRADEMARKS OF CLOUD IMPERIUM RIGHTS LLC. THE SHIPS (MODELS INCLUDED), NAMES AND ALL OTHER GAME CONTENT BELONG TO CLOUD IMPERIUM RIGHTS LLC AND LTD.<br>
-        FREE AND NEVER FOR SALE: IF YOU PAID FOR IT, YOU WERE MISLED. THE ONLY OFFICIAL DOWNLOAD IS GITHUB.COM/CITIZENSPOONER/SPOONERSYSTEMS-BETA. AS-IS, WITH NO WARRANTY: YOU USE IT AT YOUR OWN RISK, AND FOLLOWING STAR CITIZEN'S OWN TERMS IS UP TO YOU. IT CHANGES YOUR GAME SETTINGS AND KEYBINDS ONLY WHEN YOU PRESS THOSE BUTTONS (BACKING THEM UP FIRST), PRESSES KEYBINDS ONLY WHEN YOU TAP A BUTTON WITH STAR CITIZEN IN FRONT, AND NEVER READS THE GAME'S MEMORY OR NETWORK TRAFFIC. A GAME PATCH CAN STOP PARTS OF IT WORKING.<br>
-        IT SENDS THINGS ONLY FOR PARTIES, FRIENDS, LOOKING FOR GROUP, ORGS, REPORTS YOU CHOOSE TO SEND AND UPDATE CHECKS. THE FULL TERMS, AND EXACTLY WHAT LEAVES YOUR PC, ARE IN THE LICENSE FILE IN THE APP FOLDER. PLEASE DON'T RE-SHARE THE FILES.</div>
+      <nav class="snav" aria-label="Settings sections">
+        <div class="ptitle"><span data-icon="wrench"></span>SETTINGS</div>
+        <label class="sfind"><input id="setFind" spellcheck="false" autocomplete="off" placeholder="FIND A SETTING"><button id="setFindX" title="Clear the search">CLEAR</button></label>
+        <button data-spage="general" data-say="HOW THE APP BEHAVES"><b>GENERAL</b><small>SCREEN · UNITS · DEMO · CONTRACTS</small></button>
+        <button data-spage="look" data-say="WHAT YOU SEE, AND WHERE"><b>LOOK AND LAYOUT</b><small>COLOUR · TABS · PANELS</small></button>
+        <button data-spage="over" data-say="WHAT THE APP DRAWS ON TOP OF STAR CITIZEN"><b>OVER THE GAME</b><small>NOTIFICATIONS · STICK INPUTS</small></button>
+        <button data-spage="game" data-say="WHERE THE GAME IS, AND THE KEYS THE DASH PRESSES"><b>GAME AND KEYS</b><small>GAME FOLDERS · DASH KEYS</small></button>
+        <button data-spage="social" data-say="FRIENDS, PARTIES AND YOUR ACCOUNT"><b>SOCIAL AND ACCOUNT</b><small>SOCIAL ON/OFF · SIGN IN · MOVE</small></button>
+        <button data-spage="help" data-say="KEEP IT UP TO DATE, AND TELL US WHAT WENT WRONG"><b>HELP AND UPDATES</b><small>UPDATES · REPORTS · ABOUT</small></button>
+        <button data-spage="dev" class="devonly" data-say="YOUR DEV COPY ONLY - NEVER IN A RELEASE"><b>DEV COPY ONLY</b><small>DEMO SHIP · PARTY SERVER LIMITS</small></button>
+      </nav>
+      <div class="smain">
+        <div class="shead"><h2 id="setTitle">GENERAL</h2><span id="setSay"></span><span class="r">SAVED AS YOU GO</span></div>
+        <div class="spages" id="setPages">
+          <div class="sfound" id="setFound"></div>
+          <section class="spage" data-spage="general">
+            <div class="scard tall" id="scrRow" style="display:none" data-find="WHICH SCREEN MONITOR DISPLAY FILL FLOATING WINDOW FIRST START">
+              <div class="slab"><b>SCREEN</b><small>WHERE THE APP SHOWS · CHANGES AT ONCE</small></div><div class="scrset" id="scrSet"></div></div>
+            <div class="scard" data-find="SHOWING METRES KILOMETRES KM SPEED DISTANCE">
+              <div class="slab"><b>UNITS</b><small>DISTANCES AND SPEEDS</small></div>
+              <div class="seg3" data-set="units"><button data-v="metric">M · M/S</button><button data-v="km">KM · KM/H</button></div></div>
+            <div class="scard w2" data-find="DATA SOURCE AUTO LIVE ONLY DEMO SCENE CYCLE">
+              <div class="slab"><b>DATA</b><small>AUTO SHOWS THE GAME WHEN IT'S SENDING, AND THE DEMO WHEN IT ISN'T</small></div>
+              <div class="sline"><div class="seg3" data-set="source"><button data-v="auto">AUTO</button><button data-v="live">LIVE ONLY</button><button data-v="demo">DEMO</button></div>
+                <span class="sdemo" id="sceneWrap"><em>THE DEMO PLAYS</em><span class="seg3" data-set="scene"><button data-v="cycle">EVERYTHING IN TURN</button><button data-v="flight">FLIGHT</button><button data-v="combat">COMBAT</button><button data-v="foot">ON FOOT</button></span></span></div></div>
+            <div class="scard" data-find="CONTRACTS DRAWER MISSIONS OPEN ON NEW">
+              <div class="slab"><b>CONTRACTS</b><small>WHEN A NEW ONE COMES IN</small></div>
+              <div class="seg3" data-set="drawerAuto"><button data-v="on">OPEN THE DRAWER</button><button data-v="off">STAY CLOSED</button></div></div>
+            <div class="scard" data-find="COCKPIT LOCK MOUSE TOUCH">
+              <div class="slab"><b>COCKPIT LOCK BLOCKS</b><small>WHAT THE LOCK AT THE TOP STOPS</small></div>
+              <div class="seg3" data-set="lockMode"><button data-v="mouse">MOUSE ONLY</button><button data-v="all">MOUSE + TOUCH</button></div></div>
+            <div class="scard" data-find="SHIP ROTATION SPIN FOLLOW MODEL HOLOGRAM">
+              <div class="slab"><b>SHIP HOLOGRAM</b><small>HOW THE SHIP MODEL MOVES</small></div>
+              <div class="seg3" data-set="spin"><button data-v="follow">FOLLOW MY SHIP</button><button data-v="on">SLOW SPIN</button><button data-v="off">STILL</button></div></div>
+          </section>
+          <section class="spage" data-spage="look">
+            <div class="scard w2" data-find="ACCENT COLOUR COLOR THEME HEX HIGHLIGHT">
+              <div class="slab"><b>ACCENT COLOUR</b><small>THE HOLOGRAM AND EVERY HIGHLIGHT · WARNINGS STAY AMBER AND RED</small></div>
+              <div class="sline"><div class="accents" id="accents"></div><label class="hexbox"><i id="hexDot"></i>#<input id="hexIn" maxlength="7" spellcheck="false" autocomplete="off"></label></div></div>
+            <div class="scard w2 n1" data-find="TABS HIDE A TAB OWN WINDOW POP OUT BAR">
+              <div class="slab"><b>TABS ON THE BAR</b><small>RIGHT-CLICK A TAB TO OPEN IT IN ITS OWN WINDOW</small></div>
+              <div class="seg3" id="tabPick"></div></div>
+            <div class="scard wall" data-find="PANELS CUSTOMISE CUSTOMIZE TURN OFF TILES LAYOUT RESET DRAG SWAP MOVE">
+              <div class="shd"><div class="slab"><b>PANELS</b><small>TURN ONE OFF AND THE REST OF THE PAGE GROWS INTO ITS SPACE. TO MOVE THINGS ROUND, HOLD A TAB, A TILE OR A PANEL'S TITLE FOR HALF A SECOND, THEN DRAG IT ONTO A LIT BOX: THEY SWAP</small></div>
+                <div class="seg3"><button data-layout="reset" class="amb" title="Put every tab, tile and panel you dragged back where it started">PUT MOVED THINGS BACK</button></div></div>
+              <div class="pnlset" id="panelPick"></div></div>
+          </section>
+          <section class="spage" data-spage="over">
+            <div class="scard" id="ovRow" data-find="ON-SCREEN NOTIFICATIONS OVERLAY INVITES BEACONS POP-UPS POPUPS SIZE TEST">
+              <div class="slab"><b>NOTIFICATIONS</b><small>INVITES AND BEACONS POP UP OVER THE GAME</small></div>
+              <div class="scol" id="ovBtns"><div class="seg3"><button data-ovon="1">ON</button><button data-ovon="0">OFF</button></div><div class="seg3"><button data-ovsize="s">SMALL</button><button data-ovsize="m">MEDIUM</button><button data-ovsize="l">LARGE</button></div><div class="seg3"><button data-ovtest="1">SHOW A TEST</button></div></div>
+              <small class="note" id="ovNoApp"></small></div>
+            <div class="scard w3" id="inRow" data-find="STICK INPUTS OVERLAY JOYSTICK HOTAS PEDALS THROTTLE CALIBRATE BACKGROUND">
+              <div class="slab"><b>STICK INPUTS</b><small>YOUR STICKS AND PEDALS, DRAWN OVER THE GAME WHERE YOU PLACE THEM</small></div>
+              <div class="inset" id="inSet" style="display:none"></div><small class="note" id="inNoApp"></small></div>
+          </section>
+          <section class="spage" data-spage="game">
+            <div class="scard w3" data-find="GAME FOLDERS LIVE PTU TECH-PREVIEW INSTALL PATH STAR CITIZEN">
+              <div class="slab"><b>GAME FOLDERS</b><small>WHERE STAR CITIZEN IS · ADD EVERY BUILD YOU PLAY (LIVE, PTU, TECH-PREVIEW...) · FOR CONTRACTS AND YOUR KEYBINDS</small></div>
+              <div class="sline"><input id="gameIn" class="pathbox" spellcheck="false" autocomplete="off" placeholder="TYPE A FOLDER AND PRESS ENTER TO ADD IT">
+                <div class="seg3"><button data-game="browse">ADD FOLDER</button><button data-game="find">FIND</button><button data-game="reset">DEFAULT</button></div></div>
+              <div class="gamestat" id="gameStat"></div></div>
+            <div class="scard" data-find="DASH BUTTON KEYS KEYBINDS SCAN KEYBOARD ADD KEYS PRESSES">
+              <div class="slab"><b>DASH BUTTON KEYS</b><small>THE KEYS THE DASH PRESSES FOR YOU</small></div>
+              <span class="scount" id="bindSum"></span>
+              <div class="seg3"><button data-assignbinds="1">ADD KEYS FOR THE REST</button></div>
+              <div class="snote" id="bindAssign"></div>
+              <button class="slink" data-kblist="1">SEE THE LIST IN KEYBINDS ›</button></div>
+          </section>
+          <section class="spage" data-spage="social">
+            <div class="scard" id="socialRow" data-find="SOCIAL FEATURES FRIENDS PARTIES PARTY LFG LOOKING FOR GROUP OFF">
+              <div class="slab"><b>SOCIAL</b><small>FRIENDS, PARTIES, LOOKING FOR GROUP AND THE SOCIAL TAB</small></div>
+              <div class="seg3"><button data-social="1">ON</button><button data-social="0">OFF</button></div>
+              <div class="snote" id="socialNote">SOCIAL IS OFF: NO SOCIAL TAB, FRIENDS BUTTON, PARTY PANELS OR POP-UPS, AND THE APP NEVER CONTACTS THE PARTY SERVER. YOUR FRIENDS LIST IS KEPT.</div></div>
+            <div class="scard w2" id="acctRow" data-find="ACCOUNT SIGN IN TWITCH DISCORD SIGN OUT UNLINK NEW PC MOVE">
+              <div class="slab"><b>ACCOUNT</b><small id="acctWhen"></small></div><div class="seg3" id="acctBtns"></div></div>
+            <div class="scard" id="moveRow" data-find="MOVE TO A NEW APP NEW PC MOVE CODE TRANSFER">
+              <div class="slab"><b>MOVE TO A NEW APP</b><small>NOT SIGNED IN? A MOVE CODE TAKES YOUR FRIENDS TO ANOTHER PC OR A NEW COPY</small></div>
+              <div class="sline"><div class="seg3"><button data-move="get">GET A MOVE CODE</button></div><b id="moveCode"></b></div>
+              <div class="sline"><input id="moveIn" class="pathbox" spellcheck="false" autocomplete="off" maxlength="9" placeholder="HAVE ONE? TYPE IT HERE"><div class="seg3"><button data-move="use">MOVE HERE</button></div></div>
+              <div class="snote" id="moveNote">TYPE IT INTO SETTINGS ON THE NEW ONE WITHIN 10 MINUTES. FROM THEN ON BOTH APPS SHARE ONE FRIENDS LIST. <b class="mv-warn">DON'T SHOW A CODE ON STREAM: WHOEVER TYPES IT IN FIRST TAKES YOUR FRIENDS LIST. IT STAYS HIDDEN UNTIL YOU TAP IT.</b></div></div>
+          </section>
+          <section class="spage" data-spage="help">
+            <div class="scard updsec" id="updSec" data-find="UPDATES CHECK FOR UPDATES INSTALL AUTO UPDATE VERSION">
+              <div class="slab"><b>UPDATES</b><small class="updinfo"><span id="updVer"></span><span id="updStat"></span></small></div>
+              <div class="srow"><div class="seg3"><button data-upd="check" id="updCheck">CHECK NOW</button><button data-upd="install" id="updInstall">INSTALL</button></div></div>
+              <div class="srow" id="autoUpdRow"><em>INSTALL BY ITSELF WHEN THE APP STARTS</em><div class="seg3"><button data-au="1">ON</button><button data-au="0">OFF</button></div></div>
+              <div class="snote updnotes" id="updNotes"></div></div>
+            <div class="scard w2" data-find="SOMETHING WRONG REPORT BUG SEND LOGS CRASHED GAME CRASH MEMORY SLOW CRASHING">
+              <div class="slab"><b>SOMETHING WRONG?</b><small>A REPORT IS SENT ONLY WHEN YOU PRESS ITS BUTTON</small></div>
+              <div class="shelp">
+                <div><div class="seg3"><button data-act="sendreport">SEND REPORT</button></div><small>THE APP'S LOGS, SETTINGS AND YOUR GAME HANDLE</small></div>
+                <div><div class="seg3"><button data-act="sendgamecrash">SEND GAME CRASH</button></div><small>STAR CITIZEN CRASHED?<span id="gameCrashWhen"></span></small></div>
+                <div><div class="seg3"><button data-act="memcheck">CHECK MEMORY</button></div><small>SLOW, OR CRASHING?<span id="memWhen"></span></small></div>
+                <div><div class="seg3"><button data-act="crashreport">SAVE CRASH REPORT</button></div><small>THE APP'S OWN DETAILS, SAVED TO A FILE</small></div>
+              </div></div>
+            <div class="scard" id="countRow" data-find="COUNT ME USAGE ANONYMOUS STATS">
+              <div class="slab"><b>COUNT ME</b><small>ONCE A DAY: A RANDOM NUMBER AND THE VERSION, SO WE KNOW HOW MANY USE IT</small></div>
+              <div class="seg3"><button data-count="1">ON</button><button data-count="0">OFF</button></div></div>
+            <div class="scard wall" data-find="ABOUT TERMS LICENSE LICENCE LEGAL WARRANTY CIG CORSAIR DOWNLOAD">
+              <div class="slab"><b>ABOUT</b><small>UNOFFICIAL, FAN-MADE AND FREE · NOT AFFILIATED WITH CLOUD IMPERIUM OR CORSAIR · THE ONLY OFFICIAL DOWNLOAD IS GITHUB.COM/CITIZENSPOONER/SPOONERSYSTEMS-BETA</small></div>
+              <details class="sfold"><summary class="slink">READ THE FULL TERMS<i class="sfold-arrow"></i></summary>
+        <div class="snote">UNOFFICIAL AND FAN-MADE: NOT AFFILIATED WITH, ENDORSED OR SUPPORTED BY CLOUD IMPERIUM OR CORSAIR - PLEASE DON'T ASK CIG SUPPORT ABOUT IT. STAR CITIZEN(R), SQUADRON 42(R), RSI(R) AND CLOUD IMPERIUM(R) ARE TRADEMARKS OF CLOUD IMPERIUM RIGHTS LLC. THE SHIPS (MODELS INCLUDED), NAMES AND ALL OTHER GAME CONTENT BELONG TO CLOUD IMPERIUM RIGHTS LLC AND LTD.<br>
+          FREE AND NEVER FOR SALE: IF YOU PAID FOR IT, YOU WERE MISLED. THE ONLY OFFICIAL DOWNLOAD IS GITHUB.COM/CITIZENSPOONER/SPOONERSYSTEMS-BETA. AS-IS, WITH NO WARRANTY: YOU USE IT AT YOUR OWN RISK, AND FOLLOWING STAR CITIZEN'S OWN TERMS IS UP TO YOU. IT CHANGES YOUR GAME SETTINGS AND KEYBINDS ONLY WHEN YOU PRESS THOSE BUTTONS (BACKING THEM UP FIRST), PRESSES KEYBINDS ONLY WHEN YOU TAP A BUTTON WITH STAR CITIZEN IN FRONT, AND NEVER READS THE GAME'S MEMORY OR NETWORK TRAFFIC. A GAME PATCH CAN STOP PARTS OF IT WORKING.<br>
+          IT SENDS THINGS ONLY FOR PARTIES, FRIENDS, LOOKING FOR GROUP, ORGS, REPORTS YOU CHOOSE TO SEND AND UPDATE CHECKS. THE FULL TERMS, AND EXACTLY WHAT LEAVES YOUR PC, ARE IN THE LICENSE FILE IN THE APP FOLDER. PLEASE DON'T RE-SHARE THE FILES.</div>
+              </details></div>
+          </section>
+          <section class="spage devonly" data-spage="dev">
+            <div class="scard wall" data-find="DEMO SHIP HANGAR EVERY SHIP MODEL">
+              <div class="slab"><b>DEMO SHIP</b><small>THE SHIP THE DEMO FLIES</small></div>
+              <div class="seg3"><button data-hangar="1">OPEN THE HANGAR · SEE EVERY MODEL BIG</button></div>
+              <div class="srow wide shipfilter"><div class="searchbox"><input id="shipSearch" class="pathbox" spellcheck="false" autocomplete="off" placeholder="SEARCH: NAME, MAKER OR CODE"><button id="shipClear" title="Clear the search">CLEAR &#10005;</button></div>
+                <div class="seg3" id="shipKind"><button data-kind="">ALL</button><button data-kind="spaceship">SHIPS</button><button data-kind="ground">GROUND</button><button data-kind="hover">HOVER</button></div>
+                <span class="scount" id="shipCount"></span></div>
+              <div class="smakers" id="shipMakers"></div>
+              <div class="shipgrid" id="shipgrid"></div>
+              <div class="snote" id="snote"></div></div>
+            <div class="scard wall limwrap" data-find="PARTY SERVER LIMITS ADMIN KEY">
+              <div class="slab"><b>PARTY SERVER LIMITS</b><small>YOUR DEV COPY ONLY - NEVER IN A RELEASE</small></div>
+              <div class="srow wide"><span>ADMIN KEY<small>RAILWAY'S ADMIN_KEY</small></span><div class="seg3"><input id="limKey" class="pathbox" type="password" spellcheck="false" autocomplete="off" placeholder="PASTE IT ONCE - KEPT ON THIS PC"><button data-lim="load">LOAD</button><button data-lim="save">SAVE</button><button data-lim="defaults">DEFAULTS</button></div></div>
+              <div class="snote" id="limUsers"></div>
+              <div class="snote" id="limStat">Load to see and change the party server's limits. Changes apply at once, for everyone.</div>
+              <div class="limgrid" id="limGrid"></div></div>
+          </section>
+        </div>
       </div>
     </div>
     <button class="iconbtn sclose" id="settingsClose" data-icon="close"></button>
