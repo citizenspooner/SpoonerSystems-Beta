@@ -10,7 +10,7 @@ flight data, contracts and your own vitals on a second screen or in a floating
 window, so you can hide the in-game HUD and still see everything. Tap its
 buttons to press your own keybinds in the game.
 
-**Beta 0.1.48 - for invited testers. Please don't share the files or the link.**
+**Beta 0.1.49 - for invited testers. Please don't share the files or the link.**
 
 Unofficial and fan-made: not affiliated with, endorsed or supported by Cloud
 Imperium or Corsair (please don't ask CIG support about it). Star Citizen(R),
@@ -155,9 +155,11 @@ out of focus.
   - **Right-click an org** (a card in the browser, a DIPLOMACY row, your orgs
     along the top, the org on a player card) and pick **OPEN ... IN ITS OWN
     WINDOW** for its page and members in a window of their own.
-  - **FIND OR CREATE**: browse orgs by activity, region, language, play times
+  - **ORG BROWSER**: browse orgs by activity, region, language, play times
     and size, or search for a member. **MEMBERS** opens a public org's page with
     who's in it. Join, apply with a short message, or wait for an invite.
+  - **CREATE ORG**: make your own and lead it (needs a Twitch or Discord
+    sign-in). If you're in an org already, the new one is your affiliate.
   - In your org: **MEMBERS**, **APPLICATIONS**, **RANKS & PERMISSIONS** (the
     leader decides what each rank may do), **BANS**, and the **ORG PAGE**
     (what others see, and whether the org is **PUBLIC** - in the browser, anyone
