@@ -2058,7 +2058,25 @@ class DashForm : Form
     {
         ApplyCapture();
         Log("start on " + Target().DeviceName + " " + Target().Bounds);
-        try
+        try { await MakeView(); }
+        catch (Exception e)
+        {
+            Log("WebView2 failed: " + e);
+            MessageBox.Show("Spooner Systems could not start Windows' web engine (WebView2).\n\n" + e.Message, "Spooner Systems");
+            Quit();
+            return;
+        }
+        core.NavigateToString(Waiting("STARTING"));
+        if (!Solo) await Task.Run(() => StartService());
+        Go();
+        // the tabs that were in their own windows when the app last closed come back out
+        if (!Solo) foreach (var t in OpenPops()) PopOut(t);
+    }
+
+    // the web engine, this window's view of it and the page's hooks: at the start, and again
+    // after the engine itself has closed (see Rebuild)
+    async Task MakeView()
+    {
         {
             if (env == null)
             {
@@ -2069,13 +2087,16 @@ class DashForm : Form
             try
             {
                 comp = await env.CreateCoreWebView2CompositionControllerAsync(Handle);
-                object dev;
-                Guid iid = typeof(IDCompositionDevice).GUID;
-                int hr = Native.DCompositionCreateDevice2(IntPtr.Zero, ref iid, out dev);
-                if (hr < 0) Marshal.ThrowExceptionForHR(hr);
-                dcomp = (IDCompositionDevice)dev;
-                dtarget = dcomp.CreateTargetForHwnd(Handle, true);
-                dvisual = dcomp.CreateVisual();
+                if (dcomp == null)
+                {
+                    object dev;
+                    Guid iid = typeof(IDCompositionDevice).GUID;
+                    int hr = Native.DCompositionCreateDevice2(IntPtr.Zero, ref iid, out dev);
+                    if (hr < 0) Marshal.ThrowExceptionForHR(hr);
+                    dcomp = (IDCompositionDevice)dev;
+                    dtarget = dcomp.CreateTargetForHwnd(Handle, true);   // once per window
+                }
+                dvisual = dcomp.CreateVisual();                          // a new one for each engine
                 dtarget.SetRoot(dvisual);
                 comp.RootVisualTarget = dvisual;
                 dcomp.Commit();
@@ -2102,13 +2123,6 @@ class DashForm : Form
             ctl.IsVisible = true;
             core = ctl.CoreWebView2;
         }
-        catch (Exception e)
-        {
-            Log("WebView2 failed: " + e);
-            MessageBox.Show("Spooner Systems could not start Windows' web engine (WebView2).\n\n" + e.Message, "Spooner Systems");
-            Quit();
-            return;
-        }
         var st = core.Settings;
         st.AreDefaultContextMenusEnabled = false;
         st.AreDevToolsEnabled = cfg.devTools;
@@ -2124,9 +2138,18 @@ class DashForm : Form
             // which part of the web engine, why, and its exit code: what a crash report needs
             string why = "";
             try { why = " (" + e.Reason + ", exit code " + e.ExitCode + (string.IsNullOrEmpty(e.ProcessDescription) ? "" : ", " + e.ProcessDescription) + ")"; } catch { }
-            Log("web engine process failed: " + e.ProcessFailedKind + why + " - reloading");
+            // the engine itself closed (report #37, 8 Dec): this view is dead and a reload can't work. The
+            // main window starts a new engine; pop-outs share the engine, so they leave it to the main window.
+            bool whole = e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited;
+            Log("web engine process failed: " + e.ProcessFailedKind + why + (!whole ? " - reloading" : Solo ? " - the main window starts a new one" : " - starting a new one"));
+            if (whole && Solo) return;
             Program.Crash("the web engine failed: " + e.ProcessFailedKind + why, null);   // so it can be sent as a report
-            BeginInvoke((Action)delegate { Go(); });
+            BeginInvoke((Action)delegate
+            {
+                if (whole) { Rebuild(); return; }
+                try { Go(); }
+                catch (Exception ex) { Log("reload failed (" + ex.Message + ")" + (Solo ? "" : " - starting a new web engine")); if (!Solo) Rebuild(); }
+            });
         };
         core.WebMessageReceived += delegate (object s, CoreWebView2WebMessageReceivedEventArgs e)
         {
@@ -2207,16 +2230,43 @@ class DashForm : Form
             };
             t.Start();
         };
+    }
 
-        core.NavigateToString(Waiting("STARTING"));
-        if (!Solo) await Task.Run(() => StartService());
-        Go();
-        // the tabs that were in their own windows when the app last closed come back out
-        if (!Solo) foreach (var t in OpenPops()) PopOut(t);
+    // A NEW WEB ENGINE (report #37, 8 Dec): the engine's own process closed (exit code 259), the
+    // reload after it threw on the dead view, and the dash stayed blank until the app was started
+    // again. Now the main window lets the dead view go and starts a new engine in the same window.
+    // Pop-outs run on the same engine, so they close and open again on the new one, where they were.
+    bool rebuilding;
+    async void Rebuild()
+    {
+        if (rebuilding || Solo || IsDisposed || Disposing) return;
+        rebuilding = true;
+        StopRetry();
+        var reopen = new List<string>();
+        foreach (var kv in new List<KeyValuePair<string, DashForm>>(pops))
+            if (!kv.Value.IsDisposed) { reopen.Add(kv.Key); try { kv.Value.Close(); } catch { } }
+        var old = ctl;
+        comp = null; ctl = null; core = null; env = null;           // nothing sends to the dead view meanwhile
+        try { if (old != null) old.Close(); } catch { }
+        try
+        {
+            await MakeView();
+            if (ctl != null) ctl.Bounds = ClientRectangle;
+            Go();
+            foreach (var t in reopen) PopOut(t);
+            Log("web engine started again" + (reopen.Count > 0 ? " (" + reopen.Count + " pop-out window(s) opened again)" : ""));
+        }
+        catch (Exception e)
+        {
+            Log("could not start the web engine again: " + e.Message);
+            Program.Crash("the web engine could not start again: " + e.Message, null);
+        }
+        finally { rebuilding = false; }
     }
 
     void Go()
     {
+        if (core == null) return;                                  // between engines (see Rebuild)
         if (Solo && ServiceUp()) { core.Navigate(URL + "?solo=" + SoloQuery(solo) + "&host=window"); return; }
         if (ServiceUp()) { core.Navigate(URL + (Windowed ? "?host=window" : "")); return; }
         core.NavigateToString(Waiting("THE DASHBOARD SERVICE IS NOT RUNNING - SEE data" + (char)92 + "app.log"));
