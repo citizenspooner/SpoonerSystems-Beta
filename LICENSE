@@ -183,6 +183,10 @@ It only sends something in these cases:
   open and the game is in front. The pictures are never saved or sent.
 - Updates: the app asks GitHub whether there's a new version, and downloads
   it from GitHub when you press INSTALL.
+- Map testers: if you're signed in, the app asks the party server whether you're
+  on the map tester list. If you are, it can give you a beta version, also from
+  GitHub. The server keeps your sign-in name and when you were last seen on the
+  list.
 Apart from what is listed above (player names and friend codes, signed-in
 accounts, waiting friend requests, who is in a party, looking-for-group groups,
 orgs, blocks and the counts), the party server saves nothing. It backs up what

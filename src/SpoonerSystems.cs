@@ -16,7 +16,8 @@
 // there), because it can show where you are; the tray menu turns that off.
 //
 // It starts the dashboard service (server\dash_server.py) if nothing is
-// answering on 127.0.0.1:7820, and stops it again on Quit.
+// answering on 127.0.0.1:7820, keeps it going, and stops it again on Quit
+// (see "the service: starting it, and keeping it going").
 //
 // Cockpit lock: while the page is locked, the cursor is fenced off the
 // dashboard's screen (ClipCursor to the other screens), so the mouse cannot
@@ -43,7 +44,7 @@
 // Tray icon: cockpit lock, which screen, hide from capture, reload, quit.
 // Build (the C# compiler that ships with Windows, C# 5), from the app folder:
 //   %WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe /target:winexe /platform:x64 /optimize+
-//     /reference:System.Web.Extensions.dll /reference:bin\Microsoft.Web.WebView2.Core.dll
+//     /reference:System.Web.Extensions.dll /reference:System.IO.Compression.dll /reference:bin\Microsoft.Web.WebView2.Core.dll
 //     /reference:System.Runtime.dll /reference:System.Runtime.WindowsRuntime.dll
 //     /reference:%WINDIR%\System32\WinMetadata\Windows.{Foundation,Media,Graphics,Storage,Globalization,Security}.winmd
 //     /out:bin\SpoonerSystems.exe src\SpoonerSystems.cs
@@ -3126,7 +3127,6 @@ class DashForm : Form
     const int WM_MOUSEACTIVATE = 0x0021, MA_NOACTIVATE = 3;
     const int WM_POINTERACTIVATE = 0x024B, PA_NOACTIVATE = 3;
     const int WM_DISPLAYCHANGE = 0x007E, WM_DPICHANGED = 0x02E0;
-    static string URL = "http://127.0.0.1:7820/";
     const int MIN_W = 960, MIN_H = 540, MAX_W = 2560, MAX_H = 1080;
     const double A_MIN = 16.0 / 9, A_MAX = 32.0 / 9;
     // a tall window (SCREEN SHAPE > VERTICAL, 21 Dec): the same shapes stood up, narrower allowed. Its long side 720 to 4000, its short side 400 to 1080
@@ -3208,7 +3208,7 @@ class DashForm : Form
             Log("version " + ver + ", mode " + cfg.mode + ", Windows " + Environment.OSVersion.Version + ", screens: " + string.Join(" | ", scr.ToArray()));
         }
         catch { }
-        URL = "http://127.0.0.1:" + cfg.port + "/";
+        if (!Solo) livePort = cfg.port;
         windowed = Solo || cfg.mode == "window" || (cfg.mode == "auto" && !HasWideScreen());
 
         Text = Solo ? cfg.name + " - " + TabName(solo) : cfg.name;
@@ -3643,7 +3643,7 @@ class DashForm : Form
             try
             {
                 byte[] bytes = System.Text.Encoding.UTF8.GetBytes(body);
-                var rq = (HttpWebRequest)WebRequest.Create(URL + "api/mirror");
+                var rq = (HttpWebRequest)WebRequest.Create(Svc + "api/mirror");
                 rq.Method = "PUT";
                 rq.ContentType = "application/json";
                 rq.Proxy = null;
@@ -4210,6 +4210,7 @@ class DashForm : Form
     {
         ApplyCapture();
         Log("start on " + Target().DeviceName + " " + Target().Bounds);
+        if (!Solo) await Task.Run(() => PickPort());                 // before the web engine: it's told where the service is
         try { await MakeView(); }
         catch (Exception e)
         {
@@ -4254,7 +4255,10 @@ class DashForm : Form
             if (env == null)
             {
                 string userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SpoonerSystems", cfg.port == 7820 ? "app" : "app-" + cfg.port);
-                var opts = new CoreWebView2EnvironmentOptions("--disable-features=msSmartScreenProtection,msEdgeTranslate --autoplay-policy=no-user-gesture-required");
+                // the service had to move: the page keeps its own address (what it remembers is kept by address), its traffic goes to the new port
+                mapped = livePort == cfg.port ? 0 : livePort; mapBad = false;
+                var opts = new CoreWebView2EnvironmentOptions("--disable-features=msSmartScreenProtection,msEdgeTranslate --autoplay-policy=no-user-gesture-required" +
+                    (mapped == 0 ? "" : " --host-resolver-rules=\"MAP 127.0.0.1:" + cfg.port + " 127.0.0.1:" + mapped + "\""));
                 await Task.Run(() => EngineLetGo(userData));
                 env = await CoreWebView2Environment.CreateAsync(null, userData, opts);
             }
@@ -4457,7 +4461,7 @@ class DashForm : Form
         core.NavigationStarting += delegate (object s, CoreWebView2NavigationStartingEventArgs e) { lastNav = e.NavigationId; if ((e.Uri ?? "").StartsWith("data:")) waitNavs.Add(e.NavigationId); };
         core.NavigationCompleted += delegate (object s, CoreWebView2NavigationCompletedEventArgs e)
         {
-            if (e.IsSuccess) { TellHost(); if (!Solo) TellPopped(); return; }
+            if (e.IsSuccess) { TellHost(); if (!Solo) { TellPopped(); CheckMapped(); } return; }
             if (waitNavs.Remove(e.NavigationId) || e.NavigationId != lastNav) return;   // a STARTING / waiting screen, or replaced by a newer load: not a failure
             Log("page did not load (" + e.WebErrorStatus + ") - trying again in 2 s");
             StopRetry();
@@ -4611,17 +4615,361 @@ class DashForm : Form
         }
     }
 
+    // ------------------------------------------------------------ the service: starting it, and keeping it going
+    // 23 Dec, from two reports. (1) "THE DASHBOARD SERVICE IS NOT RUNNING - SEE data\app.log", for ever: it was tried
+    // once, and the reason went nowhere. (2) A 404 page: an old copy's service, left running after its folder was deleted,
+    // answered for the new one. So now: the service ends with the app, however the app ends (a job object); an old one left
+    // over is closed; a port another program holds is stepped around; one that stops is started again; and the reason is
+    // on the screen.
+    static int livePort = 7820;                // where the service really is; cfg.port unless another program holds that
+    static int mapped;                         // the web engine was told to send cfg.port's traffic here (0 = no)
+    static bool mapBad;                        // ...and didn't: use the real address
+    static readonly int[] SPARE = { 7850, 7860, 7870, 7880, 17820, 27820 };
+    readonly object svcLock = new object();
+    readonly List<string> svcSaid = new List<string>();   // the last lines the service printed as errors
+    string svcWhy = "";                        // why it isn't running: a line for the screen, the log and a crash report
+    string svcDo = "";                         // and what to do about it
+    bool shared;                               // another copy of the app is open, and this one uses its service
+    int svcFails;
+    DateTime svcStart = DateTime.MinValue, svcNext = DateTime.MinValue;
+    System.Threading.Timer minder;
+    int minding;
+    IntPtr job = IntPtr.Zero;
+
+    static string Svc { get { return "http://127.0.0.1:" + livePort + "/"; } }
+    // the page keeps its own address when the service has had to move: its layout and sign-ins are kept by address
+    string PageUrl { get { return "http://127.0.0.1:" + (mapped == livePort && !mapBad ? cfg.port : livePort) + "/"; } }
+
+    static int Ask(int port, string path, out string body)
+    {
+        body = "";
+        try
+        {
+            var rq = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + "/" + path);
+            rq.Timeout = 1500; rq.ReadWriteTimeout = 1500; rq.Proxy = null; rq.AllowAutoRedirect = false;
+            using (var r = (HttpWebResponse)rq.GetResponse())
+            using (var sr = new StreamReader(r.GetResponseStream()))
+            {
+                var buf = new char[4096]; int n = sr.Read(buf, 0, buf.Length); body = n > 0 ? new string(buf, 0, n) : "";
+                return (int)r.StatusCode;
+            }
+        }
+        catch (WebException e) { var r = e.Response as HttpWebResponse; if (r == null) return 0; int c = (int)r.StatusCode; r.Close(); return c; }
+        catch { return 0; }
+    }
+
+    static bool Free(int port)
+    {
+        System.Net.Sockets.TcpListener l = null;
+        try { l = new System.Net.Sockets.TcpListener(IPAddress.Loopback, port); l.Start(); return true; }
+        catch { return false; }
+        finally { try { if (l != null) l.Stop(); } catch { } }
+    }
+
+    [DllImport("iphlpapi.dll")] static extern uint GetExtendedTcpTable(IntPtr t, ref int size, bool order, int family, int cls, uint z);
+    static int OwnerOf(int port)                // the process listening on a port; 0 = none, or can't tell
+    {
+        int size = 0;
+        GetExtendedTcpTable(IntPtr.Zero, ref size, false, 2, 3, 0);
+        IntPtr t = Marshal.AllocHGlobal(size + 4096); size += 4096;
+        try
+        {
+            if (GetExtendedTcpTable(t, ref size, false, 2, 3, 0) != 0) return 0;
+            int n = Marshal.ReadInt32(t);
+            for (int i = 0; i < n; i++)
+            {
+                int row = 4 + i * 24, p = Marshal.ReadInt32(t, row + 8);
+                if ((((p & 0xFF) << 8) | ((p >> 8) & 0xFF)) == port) return Marshal.ReadInt32(t, row + 20);
+            }
+        }
+        catch { }
+        finally { Marshal.FreeHGlobal(t); }
+        return 0;
+    }
+
+    static string PathOf(Process p) { try { return p.MainModule.FileName; } catch { return null; } }
+    static bool Same(string a, string b) { return a != null && b != null && string.Equals(a.TrimEnd('\\'), b.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); }
+
+    // is that copy's own app open? (one whose folder can't be read counts as open: never close a service somebody is using)
+    static bool AppOpen(string itsRoot)
+    {
+        int me = Process.GetCurrentProcess().Id;
+        foreach (var p in Process.GetProcessesByName("SpoonerSystems"))
+            using (p)
+            {
+                if (p.Id == me) continue;
+                string f = PathOf(p);
+                if (f == null || Same(Path.GetDirectoryName(Path.GetDirectoryName(f)), itsRoot)) return true;
+            }
+        return false;
+    }
+
+    // an old service of ours, left on this port with nobody using it: closed. By where its Python is, so a stuck one that no
+    // longer answers is found too (seen in a report: it held 7820 and 7821 from the day before, Windows let the new service
+    // share the port, and the old one got the questions)
+    void Evict(int port)
+    {
+        for (int k = 0; k < 4; k++)
+        {
+            int own = OwnerOf(port);
+            if (own <= 0) return;
+            Process p; try { p = Process.GetProcessById(own); } catch { return; }
+            using (p)
+            {
+                if (!p.ProcessName.StartsWith("python", StringComparison.OrdinalIgnoreCase)) return;
+                string its = null, f = PathOf(p), tail = @"\runtime\python\python.exe", body;
+                if (f != null && f.EndsWith(tail, StringComparison.OrdinalIgnoreCase) &&
+                    (File.Exists(f.Substring(0, f.Length - tail.Length) + @"\server\telemetry_schema.bin") || Ask(port, "api/config", out body) == 200 || !Directory.Exists(f.Substring(0, f.Length - tail.Length) + @"\app"))) its = f.Substring(0, f.Length - tail.Length);
+                else if (Ask(port, "api/who", out body) == 200)                       // 0.1.82 and newer say who they are
+                    try
+                    {
+                        var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(body);
+                        object a, r, i;
+                        if (d.TryGetValue("app", out a) && (a as string) == "spooner" && d.TryGetValue("root", out r) && d.TryGetValue("pid", out i) && i is int && (int)i == own) its = r as string;
+                    }
+                    catch { }
+                if (its == null || (!Same(its, root) && AppOpen(its))) return;        // not ours to close, or somebody is using it
+                Log("an old service was still running on port " + port + " (" + (Same(its, root) ? "this folder's" : its) + ", process " + own + ") - closing it");
+                try { p.Kill(); p.WaitForExit(4000); } catch (Exception e) { Log("could not close it: " + e.Message); return; }
+                Thread.Sleep(200);
+            }
+        }
+    }
+
+    enum At { Nothing, Shared, Taken }
+    At Look(int port)
+    {
+        Evict(port); Evict(port + 1);                                                // + 1: USE ON ANOTHER DEVICE
+        for (int i = 0; i < 10; i++) { if (Free(port)) return At.Nothing; if (OwnerOf(port) != 0) break; Thread.Sleep(150); }
+        string body;
+        return Ask(port, "api/config", out body) == 200 && body.TrimStart().StartsWith("{") && Ask(port, "", out body) == 200 && body.IndexOf("Spooner", StringComparison.OrdinalIgnoreCase) >= 0 ? At.Shared : At.Taken;
+    }
+
+    // which port: ours, or the first spare one when another program holds it
+    void PickPort()
+    {
+        var order = new List<int>();
+        if (mapped != 0) { order.Add(mapped); if (livePort != mapped) order.Add(livePort); }     // the engine already sends the page there
+        else order.Add(cfg.port);
+        foreach (int s in SPARE) if (!order.Contains(s) && s != cfg.port) order.Add(s);
+        foreach (int port in order)
+        {
+            var at = Look(port);
+            if (at == At.Taken) { Log("port " + port + " is held by another program (" + Holder(port) + ")"); continue; }
+            if (at == At.Nothing && port != cfg.port && !Free(port + 1)) continue;               // + 1 is for USE ON ANOTHER DEVICE
+            if (port != livePort || port != cfg.port) Log("using port " + port + (port == cfg.port ? "" : " instead of " + cfg.port));
+            livePort = port; shared = at == At.Shared;
+            if (shared) Log("another copy of the app is open: using its service");
+            return;
+        }
+        Log("no free port found - trying " + livePort + " anyway");
+        shared = false;
+    }
+    static string Holder(int port)
+    {
+        int o = OwnerOf(port);
+        if (o == 0) return "Windows has it reserved, or it can't be seen";
+        try { using (var p = Process.GetProcessById(o)) return p.ProcessName; } catch { return "process " + o; }
+    }
+
+    // the service goes when the app goes, even if the app crashes or is ended in Task Manager. What the service itself
+    // starts (the updater, Explorer) is left out of it: it has to outlive the app
+    [StructLayout(LayoutKind.Sequential)] struct JOBLIMITS { public long a, b; public uint flags; public UIntPtr c, d; public uint e; public UIntPtr f; public uint g, h; public ulong i1, i2, i3, i4, i5, i6; public UIntPtr j1, j2, j3, j4; }
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateJobObject(IntPtr a, string n);
+    [DllImport("kernel32.dll")] static extern bool SetInformationJobObject(IntPtr j, int cls, ref JOBLIMITS l, int size);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool AssignProcessToJobObject(IntPtr j, IntPtr p);
+    void Tie(Process p)
+    {
+        try
+        {
+            if (job == IntPtr.Zero)
+            {
+                job = CreateJobObject(IntPtr.Zero, null);
+                var l = new JOBLIMITS { flags = 0x2000 | 0x1000 };             // KILL_ON_JOB_CLOSE, SILENT_BREAKAWAY_OK
+                if (!SetInformationJobObject(job, 9, ref l, Marshal.SizeOf(typeof(JOBLIMITS)))) { Log("the service can't be tied to the app"); return; }
+            }
+            if (!AssignProcessToJobObject(job, p.Handle)) Log("the service isn't tied to the app (error " + Marshal.GetLastWin32Error() + ")");
+        }
+        catch (Exception e) { Log("the service isn't tied to the app: " + e.Message); }
+    }
+
+    static bool ServiceUp() { string b; return Ask(livePort, "api/config", out b) == 200; }
+
+    string Script()
+    {
+        string s = Path.Combine(root, "server", "dash_server.py");
+        return File.Exists(s) ? s : Path.Combine(root, "server", "dash_server.pyc");
+    }
+
+    void Why(string why, string todo)
+    {
+        if (why != svcWhy) Log("the service isn't running: " + why);
+        svcWhy = why; svcDo = todo;
+    }
+    const string AGAIN = "Unzip a fresh download into a short folder like C:\\Spooner Systems and open it from there. If your antivirus removed the file, restore it and allow the app.";
+
+    // files the app can't do without; true = something is missing (and said)
+    bool Missing()
+    {
+        string f = !File.Exists(Path.Combine(root, "app", "index.html")) ? "app\\index.html" : !File.Exists(Script()) ? "server\\dash_server.pyc" : null;
+        if (f == null) return false;
+        Why("Part of the app is missing: " + f, AGAIN);
+        return true;
+    }
+
+    // once: true = started (not yet answering)
+    bool Launch()
+    {
+        string py = FindPython();
+        if (py == null) { Why("Part of the app is missing: runtime\\python\\python.exe", AGAIN); return false; }
+        try
+        {
+            var psi = new ProcessStartInfo(py, "\"" + Script() + "\"");
+            psi.WorkingDirectory = root;
+            psi.UseShellExecute = false;
+            psi.CreateNoWindow = true;
+            psi.RedirectStandardError = true;
+            psi.StandardErrorEncoding = System.Text.Encoding.UTF8;
+            psi.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";
+            psi.EnvironmentVariables["SPOONER_PORT"] = livePort.ToString();
+            psi.EnvironmentVariables["SPOONER_PAGE_PORT"] = cfg.port.ToString();
+            if (cfg.bind.Length > 0) psi.EnvironmentVariables["SPOONER_BIND"] = cfg.bind;
+            lock (svcSaid) svcSaid.Clear();
+            var p = new Process { StartInfo = psi };
+            p.ErrorDataReceived += delegate (object s, DataReceivedEventArgs e)
+            {
+                if (string.IsNullOrWhiteSpace(e.Data)) return;
+                lock (svcSaid) { svcSaid.Add(e.Data.Length > 400 ? e.Data.Substring(0, 400) : e.Data); if (svcSaid.Count > 30) svcSaid.RemoveAt(0); }
+            };
+            p.Start();
+            server = p; svcStart = DateTime.UtcNow;
+            Tie(p);
+            p.BeginErrorReadLine();
+            Log("service started with " + py + (livePort == cfg.port ? "" : " on port " + livePort));
+            return true;
+        }
+        catch (Exception e)
+        {
+            Log("service did not start: " + e.Message);
+            Why("Windows wouldn't start the app's service: " + e.Message, "This is usually antivirus. Allow Spooner Systems in it (don't turn it off), then wait: the app keeps trying.");
+            return false;
+        }
+    }
+
+    // it ended by itself: say why, and when to try again
+    void Ended()
+    {
+        int code = 0;
+        try { server.WaitForExit(500); code = server.ExitCode; } catch { }
+        string last = "";
+        lock (svcSaid) { if (svcSaid.Count > 0) last = svcSaid[svcSaid.Count - 1].Trim(); }
+        Log("the service ended (code " + code + ")" + (last.Length > 0 ? ": " + last : ""));
+        bool writes = true;
+        try { string t = Path.Combine(data, "write-test.tmp"); File.WriteAllText(t, "x"); File.Delete(t); } catch { writes = false; }
+        if (!Missing())
+        {
+            if (!writes) Why("The app can't write to its own data folder: " + data, "Move the app's folder somewhere of your own, like C:\\Spooner Systems (not Program Files or OneDrive), and open it from there.");
+            else if (last.Contains("WinError 10013") || last.Contains("WinError 10048")) Why("Another program is using port " + livePort, "The app is moving to another port by itself. If this stays, restart your PC.");
+            else Why("The app's service stopped" + (last.Length > 0 ? ": " + last : " (code " + code + ")"), "The app keeps trying. If this stays, restart your PC, then send us a crash report (below).");
+        }
+        try { server.Dispose(); } catch { }
+        server = null;
+        if ((DateTime.UtcNow - svcStart).TotalSeconds > 60) svcFails = 0;     // it had been fine: start counting afresh
+    }
+
+    void StartService()
+    {
+        lock (svcLock) TryStart();
+        for (int i = 0; i < 60 && !ServiceUp() && server != null && !Done(server); i++) Thread.Sleep(250);
+        minder = new System.Threading.Timer(delegate { Mind(); }, null, 1000, 1000);
+    }
+    static bool Done(Process p) { try { return p.HasExited; } catch { return true; } }
+
+    void TryStart()
+    {
+        if (gone || quitting) return;
+        if (!shared || !ServiceUp())
+        {
+            shared = false;
+            if (Missing() || !Launch()) { }
+        }
+        svcFails++;
+        svcNext = DateTime.UtcNow.AddSeconds(svcFails <= 2 ? 2 : svcFails <= 5 ? 6 : 20);
+    }
+
+    // every second: has it stopped? Then start it again, slower each time
+    void Mind()
+    {
+        if (gone || quitting || Interlocked.Exchange(ref minding, 1) == 1) return;
+        try
+        {
+            lock (svcLock)
+            {
+                if (gone || quitting) return;
+                if (shared)
+                {
+                    if (ServiceUp()) return;
+                    Thread.Sleep(700); if (ServiceUp()) return;
+                    Log("the other copy's service has gone: starting our own"); shared = false; svcNext = DateTime.UtcNow;
+                }
+                if (server != null && !Done(server))
+                {
+                    double up = (DateTime.UtcNow - svcStart).TotalSeconds;
+                    if (up > 20 && svcWhy.Length == 0 && !ServiceUp() && !Done(server))
+                        Why("The app's service has started but isn't answering", "Your PC may be busy, or antivirus may be checking it: give it a minute. If this stays, restart your PC, then send us a crash report (below).");
+                    else if (svcWhy.Length > 0 && ServiceUp()) { Log("the service is running again"); svcWhy = svcDo = ""; }
+                    return;
+                }
+                if (server != null) Ended();
+                if (DateTime.UtcNow < svcNext) return;
+                PickPort();
+                TryStart();
+            }
+        }
+        catch (Exception e) { Log("service watch: " + e.Message); }
+        finally { Interlocked.Exchange(ref minding, 0); }
+    }
+
+    string shown = "";
     void Go()
     {
         if (core == null) return;                                  // between engines (see Rebuild)
-        if (IsGroupWin(solo) && ServiceUp()) { core.Navigate(URL + "group.html?host=window"); return; }
-        if (Solo && ServiceUp()) { core.Navigate(URL + "?solo=" + SoloQuery(solo) + "&host=window"); return; }
-        if (ServiceUp()) { core.Navigate(URL + (Windowed ? "?host=window" : "")); return; }
-        core.NavigateToString(Waiting("THE DASHBOARD SERVICE IS NOT RUNNING - SEE data" + (char)92 + "app.log"));
+        if (ServiceUp())
+        {
+            shown = "";
+            core.Navigate(PageUrl + (IsGroupWin(solo) ? "group.html?host=window" : Solo ? "?solo=" + SoloQuery(solo) + "&host=window" : Windowed ? "?host=window" : ""));
+            return;
+        }
+        string say = Solo ? Waiting("WAITING FOR THE DASHBOARD") : svcWhy.Length > 0 ? Trouble() : Waiting("STARTING THE DASHBOARD");
+        if (say != shown) { shown = say; core.NavigateToString(say); }
         // keep looking: the page comes back by itself once the service is up again
-        var t = new System.Windows.Forms.Timer { Interval = 3000 };
-        t.Tick += delegate { t.Stop(); t.Dispose(); Go(); };
+        var t = new System.Windows.Forms.Timer { Interval = 2000 };
+        t.Tick += delegate { t.Stop(); t.Dispose(); if (!IsDisposed && !Disposing) Go(); };
         t.Start();
+    }
+
+    // the page's own address was sent to another port: make sure it's really our page that came
+    async void CheckMapped()
+    {
+        if (Solo || mapped == 0 || mapped != livePort || mapBad || core == null) return;
+        try
+        {
+            string r = await core.ExecuteScriptAsync("!!document.getElementById('tabs') || location.protocol !== 'http:'");
+            if (r == "true") return;
+            mapBad = true; Log("the page's address couldn't be sent to port " + livePort + ": using that port's own address"); Go();
+        }
+        catch { }
+    }
+
+    static string Html(string s) { return WebUtility.HtmlEncode(s); }
+    string Trouble()
+    {
+        return "<html><body style='margin:0;background:#04080d;color:#dceaf2;font:16px/1.5 Bahnschrift,sans-serif;display:grid;place-items:center;height:100vh'>" +
+               "<div style='max-width:min(860px,88vw)'><div style='color:#5fd8f5;font-size:20px;letter-spacing:.2em'>SPOONER // SYSTEMS</div>" +
+               "<div style='color:#ffb454;font-size:18px;letter-spacing:.08em;margin:14px 0 4px'>THE DASHBOARD CAN'T START YET</div>" +
+               "<div style='overflow-wrap:anywhere'>" + Html(svcWhy) + "</div>" +
+               "<div style='color:#9fb6c4;margin-top:8px'>" + Html(svcDo) + "</div>" +
+               "<div style='color:#86a2b3;margin-top:12px;font-size:14px'>Crash report: right-click the Spooner Systems icon by the clock &gt; Save a crash report. It goes on your desktop.</div></div></body></html>";
     }
 
     static string Waiting(string what)
@@ -4630,38 +4978,52 @@ class DashForm : Form
                "display:grid;place-items:center;height:100vh'>SPOONER // SYSTEMS &nbsp; <span style='color:#86a2b3'>" + what + "</span></body></html>";
     }
 
-    static bool ServiceUp()
+    // Save a crash report when the service, which normally makes it, isn't there: the same files, zipped onto the desktop
+    void SaveReport()
     {
         try
         {
-            var rq = (HttpWebRequest)WebRequest.Create(URL + "api/config");
-            rq.Timeout = 800;
-            rq.Proxy = null;
-            using (var r = (HttpWebResponse)rq.GetResponse()) return r.StatusCode == HttpStatusCode.OK;
+            string where = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            if (where.Length == 0 || !Directory.Exists(where)) where = data;
+            string zip = Path.Combine(where, "SpoonerSystems-report-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".zip");
+            string ver = "dev"; try { ver = File.ReadAllText(Path.Combine(root, "VERSION")).Trim(); } catch { }
+            using (var fs = new FileStream(zip, FileMode.CreateNew))
+            using (var z = new System.IO.Compression.ZipArchive(fs, System.IO.Compression.ZipArchiveMode.Create))
+            {
+                foreach (string f in Directory.Exists(data) ? Directory.GetFiles(data) : new string[0])
+                {
+                    string n = Path.GetFileName(f), l = n.ToLowerInvariant();
+                    if (!(l.EndsWith(".log") || (l.StartsWith("crash-") && l.EndsWith(".txt")) || l == "window.json" || l == "config.json")) continue;
+                    try
+                    {
+                        using (var src = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                        {
+                            if (src.Length > 3000000) src.Seek(-3000000, SeekOrigin.End);
+                            using (var dst = z.CreateEntry(n).Open()) src.CopyTo(dst);
+                        }
+                    }
+                    catch { }
+                }
+                using (var w = new StreamWriter(z.CreateEntry("start-problem.txt").Open()))
+                {
+                    w.WriteLine("Spooner Systems " + ver + " - made without the service - " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                    w.WriteLine("Windows " + Environment.OSVersion.VersionString);
+                    w.WriteLine("folder " + root);
+                    w.WriteLine("port " + livePort + " (set: " + cfg.port + "), held by: " + (Free(livePort) ? "nobody" : Holder(livePort)));
+                    w.WriteLine("why: " + svcWhy);
+                    foreach (string f in new[] { "app\\index.html", "server\\dash_server.pyc", "server\\telemetry_schema.bin", "runtime\\python\\python.exe" }) w.WriteLine((File.Exists(Path.Combine(root, f)) ? "there    " : "MISSING  ") + f);
+                    w.WriteLine("the service's last lines:");
+                    lock (svcSaid) foreach (string s in svcSaid) w.WriteLine("  " + s);
+                }
+            }
+            Log("crash report saved by the app itself: " + Path.GetFileName(zip));
+            Process.Start("explorer.exe", "/select,\"" + zip + "\"");
         }
-        catch { return false; }
-    }
-
-    void StartService()
-    {
-        if (ServiceUp()) { Log("service already running"); return; }
-        string py = FindPython();
-        if (py == null) { Log("no Python found - set \"python\" in data\\window.json"); return; }
-        try
+        catch (Exception e)
         {
-            string script = Path.Combine(root, "server", "dash_server.py");
-            if (!File.Exists(script)) script = Path.Combine(root, "server", "dash_server.pyc");
-            var psi = new ProcessStartInfo(py, "\"" + script + "\"");
-            psi.WorkingDirectory = root;
-            psi.UseShellExecute = false;
-            psi.CreateNoWindow = true;
-            psi.EnvironmentVariables["SPOONER_PORT"] = cfg.port.ToString();
-            if (cfg.bind.Length > 0) psi.EnvironmentVariables["SPOONER_BIND"] = cfg.bind;
-            server = Process.Start(psi);
-            Log("service started with " + py);
+            Log("crash report not saved: " + e.Message);
+            try { Process.Start("explorer.exe", "\"" + data + "\""); } catch { }
         }
-        catch (Exception e) { Log("service did not start: " + e.Message); return; }
-        for (int i = 0; i < 60 && !ServiceUp(); i++) Thread.Sleep(250);
     }
 
     string FindPython()
@@ -4888,8 +5250,8 @@ class DashForm : Form
         {
             ThreadPool.QueueUserWorkItem(delegate
             {
-                try { using (var wc = new WebClient()) wc.UploadString(URL + "api/report", "POST", "{}"); }
-                catch { try { Process.Start("explorer.exe", "\"" + data + "\""); } catch { } }
+                try { using (var wc = new WebClient()) { wc.Proxy = null; if (!wc.UploadString(Svc + "api/report", "POST", "{}").Contains("\"ok\": true")) SaveReport(); } }
+                catch { SaveReport(); }
             });
         };
         menu.Items.Add(report);
@@ -5015,7 +5377,10 @@ class DashForm : Form
         try { tray.Visible = false; } catch { }
         try
         {
-            if (server != null && !server.HasExited) { server.Kill(); Log("service stopped"); }
+            if (minder != null) minder.Dispose();
+            bool got = Monitor.TryEnter(svcLock, 4000);                    // not while it's being started
+            try { if (server != null && !server.HasExited) { server.Kill(); Log("service stopped"); } }
+            finally { if (got) Monitor.Exit(svcLock); }
         }
         catch { }
         Log("quit");
@@ -5408,6 +5773,9 @@ class DashForm : Form
         }
         // On the Edge only Quit (tray) closes it. A floating window closes like any
         // app: the taskbar's Close window, or Alt+F4 - a proper Quit, service and all.
+        // Task Manager's End task, or another program asking it to close: a proper Quit too. It used to go without
+        // stopping the service, which then got in the next start's way (23 Dec)
+        if (e.CloseReason == CloseReason.TaskManagerClosing && !gone) { e.Cancel = true; BeginInvoke((Action)Quit); return; }
         if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; if (Windowed) BeginInvoke((Action)Quit); return; }
         base.OnFormClosing(e);
     }

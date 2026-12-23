@@ -366,6 +366,7 @@ TEST PLAYS IT NOW|点“测试”立即播放
 TEST|测试
 INCOMING MISSILE|导弹来袭
 PULL UP|拉起
+TERRAIN|地形警告
 MISSILE LOCK|导弹锁定
 RRR REMINDER|RRR 提醒
 REMINDER|提醒
@@ -854,4 +855,21 @@ NOT SAVED: {}|未保存：{}
 YOUR PC DIDN'T ANSWER|电脑没有回应
 CONTROLS ARE OFF FOR THIS DEVICE - ALLOW THEM IN SETTINGS ON YOUR PC|此设备的操控已关闭 - 请在电脑的设置中允许
 TOO QUICK - ONE AT A TIME|太快了 - 一次一个
+YOU'RE ON THE MAP BETA|你正在使用地图测试版
+PLACES YOU ADD WITH MISSING LOCATION GO TO SPOONER|你用 MISSING LOCATION 添加的地点会发送给 SPOONER
+MAP BETA {}|地图测试版 {}
+YOU'RE ON THE TESTER LIST. YOU CAN GO BACK ANY TIME|你在测试者名单上。随时可以换回
+YOU'RE ON THE MAP TESTER LIST|你在地图测试者名单上
+NO BETA IS OUT YET|还没有测试版
+GET THE BETA|获取测试版
+BACK TO NORMAL|换回正式版
+TAP AGAIN TO GO BACK|再点一次即可换回
+THE BETA IS OVER FOR YOU|你的测试已结束
+GOING BACK TO THE NORMAL VERSION|正在换回正式版
+BETA {} IS OUT|测试版 {} 已发布
+INSTALL IT TOP RIGHT|在右上角安装
+YOU'RE A MAP TESTER|你是地图测试者
+GET THE BETA IN SETTINGS > HELP AND UPDATES|在 设置 > 帮助与更新 获取测试版
+COULD NOT GET THE BETA|无法获取测试版
+TRY AGAIN IN A MINUTE|请一分钟后再试
 `,FIRST={terms:"开始之前",screen:"屏幕",sign:"登录",alerts:"通知",lang:"语言",langAuto:"已根据你的 Windows 语言选择。可随时在 设置 > 通用 中更改。",langNote:"可随时在 设置 > 通用 中更改。",screenTitle:"显示在哪里？",screenSub:"这是你的屏幕，按 Windows 中的排列显示。选择一块，再选择显示方式。",yourScreens:"你的屏幕",identify:"识别 · 显示各屏幕编号",suggestNote:"推荐顺序：2560 × 720 的 32:9 屏幕（Xeneon Edge），其次是非主屏幕的 32:9 屏幕。没有 32:9 屏幕时，推荐悬浮窗口。",howOn:"在屏幕 {n} 上的显示方式",fill:"铺满屏幕",fillSub:"完整的仪表盘，铺满整块屏幕。最适合放在游戏旁的 32:9 触摸屏。COCKPIT LOCK 可防止鼠标进入。",float:"悬浮窗口",floatSub:"可移动、可调整大小，并能置顶在游戏上的窗口。最适合只有一块屏幕，或该屏幕还有其他用途的情况。",mainWarn:"这是你的主屏幕，铺满会挡住游戏：请选择悬浮窗口或其他屏幕。",orientTitle:"水平或垂直",wide:"水平",upright:"垂直",orientNote:"垂直会让应用窗口变为竖长：可放在大屏幕的一侧，或铺满竖放的屏幕。可随时在 设置 > 通用 中更改。",signTitle:"登录以使用社交功能",signSub:"其他功能无需登录即可使用：步行、飞行、地面、MFD 和键位。",friends:"好友",friendsSub:"查看谁在线、在哪里，并添加好友。换电脑后列表也会跟着你。",party:"队伍",partySub:"队友的生命、舰船和护盾。",lfg:"寻找队伍",lfgSub:"寻找队友，或发布自己的队伍。",orgs:"组织",orgsSub:"在 ORG 标签页中加入或创建组织。",signNote:"其他人看到的是从游戏中读取的 Star Citizen 名称；Twitch 或 Discord 只显示为一个小标记。登录在浏览器中进行，因此应用不会接触到你的密码。队伍服务器只保存你的 Twitch 或 Discord 用户编号和名称、你的好友代码以及好友列表。",signWith:"登录方式",linkNote:"以后两个都用时会自动关联：共用一份好友列表和一个组织。",skip:"不登录直接使用",skipNote:"这样好友只保存在这台电脑上。以后可在 设置 > 社交与账号 中登录，或关闭社交功能。",signedIn:"已登录 ✓",finishBrowser:"请在浏览器中完成",opensBrowser:"将打开浏览器",loading:"加载中…",alertsTitle:"游戏画面上的通知",alertsSub:"邀请、好友请求和求救信标会在游戏画面顶部弹出，提醒你在这里回应。",overGame:"游戏叠加层",on:"开",off:"关",size:"大小",small:"小",medium:"中",large:"大",test:"测试 · 立即在游戏中显示一条",alertsNote:"通知无法点击，也绝不会抢占鼠标或键盘。游戏需设为 Borderless。可随时在 设置 > 游戏叠加层 中更改。",looks:"显示效果",sample:"<b>KESTREL</b> 邀请你加入队伍 · 请在 Spooner 屏幕上回应",offNote:"游戏画面上不显示任何内容。邀请仍会在应用中显示。",accept:"我接受",acceptNext:"我接受 · 下一步",showHere:"在此显示",finish:"完成",next:"下一步",back:"返回",stepOf:"第 {i} 步，共 {n} 步",changeScreen:"· 可随时在 设置 > 通用 或托盘图标中更改",suggested:"推荐",main:"主屏幕",scrTitle:"屏幕 {n}：{w} x {h}",scrMain:"，你的主屏幕",toastSwitch:"正在切换 - 应用将在你选择的屏幕上重新启动",toastWaitSign:"完成登录后应用将自动切换",toastTest:"测试通知正显示在主屏幕顶部",termsBody:["Spooner Systems 是非官方的玩家自制应用：与 Cloud Imperium 或 Corsair 没有关联，也未获其认可或支持，因此请不要向 CIG 客服咨询本应用。Star Citizen 及其舰船（包括模型）、名称和所有其他游戏内容均归 Cloud Imperium 所有。","本应用免费，绝不出售，按现状提供，且为测试版：使用风险由你自行承担，遵守 Star Citizen 自身的条款也由你自己负责。只有当你按下相应按钮时，它才会更改你的游戏设置和键位；只有当 Star Citizen 在最前面且你点击按钮时，它才会按下键位。游戏更新可能导致部分功能失效。它仅为队伍、好友、寻找队伍、组织、你选择发送的报告以及检查更新而发送数据。如果你开启“在其他设备上使用”，你在自己网络中添加的设备也能显示仪表板，并在你允许后按下其中的按钮。","完整条款以及哪些数据会离开你的电脑，都写在应用文件夹的 LICENSE 文件中。该文件为英文，以英文条款为准。本说明可随时在 设置 > 帮助与更新 > 关于 中查看。"]};

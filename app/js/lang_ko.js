@@ -366,6 +366,7 @@ TEST PLAYS IT NOW|테스트를 누르면 바로 재생됩니다
 TEST|테스트
 INCOMING MISSILE|미사일 접근
 PULL UP|기수 상승
+TERRAIN|지형 경고
 MISSILE LOCK|미사일 락온
 RRR REMINDER|RRR 리마인더
 REMINDER|리마인더
@@ -854,4 +855,21 @@ NOT SAVED: {}|저장되지 않음: {}
 YOUR PC DIDN'T ANSWER|PC가 응답하지 않았습니다
 CONTROLS ARE OFF FOR THIS DEVICE - ALLOW THEM IN SETTINGS ON YOUR PC|이 기기의 조작이 꺼져 있습니다 - PC 설정에서 허용하세요
 TOO QUICK - ONE AT A TIME|너무 빠릅니다 - 하나씩 하세요
+YOU'RE ON THE MAP BETA|지도 베타를 사용 중입니다
+PLACES YOU ADD WITH MISSING LOCATION GO TO SPOONER|MISSING LOCATION으로 추가한 장소는 SPOONER에게 전송됩니다
+MAP BETA {}|지도 베타 {}
+YOU'RE ON THE TESTER LIST. YOU CAN GO BACK ANY TIME|테스터 명단에 있습니다. 언제든 되돌릴 수 있습니다
+YOU'RE ON THE MAP TESTER LIST|지도 테스터 명단에 있습니다
+NO BETA IS OUT YET|아직 나온 베타가 없습니다
+GET THE BETA|베타 받기
+BACK TO NORMAL|일반 버전으로
+TAP AGAIN TO GO BACK|되돌리려면 다시 누르세요
+THE BETA IS OVER FOR YOU|베타 이용이 끝났습니다
+GOING BACK TO THE NORMAL VERSION|일반 버전으로 돌아갑니다
+BETA {} IS OUT|베타 {} 출시
+INSTALL IT TOP RIGHT|오른쪽 위에서 설치
+YOU'RE A MAP TESTER|지도 테스터입니다
+GET THE BETA IN SETTINGS > HELP AND UPDATES|설정 > 도움말 및 업데이트에서 베타 받기
+COULD NOT GET THE BETA|베타를 받지 못했습니다
+TRY AGAIN IN A MINUTE|1분 후 다시 시도하세요
 `,FIRST={terms:"시작하기 전에",screen:"화면",sign:"로그인",alerts:"알림",lang:"언어",langAuto:"Windows 언어에 맞춰 선택했습니다. 설정 > 일반에서 언제든 바꿀 수 있습니다.",langNote:"설정 > 일반에서 언제든 바꿀 수 있습니다.",screenTitle:"어디에 표시할까요?",screenSub:"Windows에 배치된 화면 그대로입니다. 화면을 하나 고른 뒤 표시 방식을 선택하세요.",yourScreens:"내 화면",identify:"식별 · 화면별 번호 표시",suggestNote:"추천 순서: 2560 × 720의 32:9 화면(Xeneon Edge), 그다음 메인이 아닌 32:9 화면입니다. 32:9 화면이 없으면 플로팅 창을 추천합니다.",howOn:"화면 {n}에 표시하는 방식",fill:"화면 채우기",fillSub:"대시보드 전체를 화면 끝까지 채웁니다. 게임 옆에 둔 32:9 터치스크린에 가장 좋습니다. COCKPIT LOCK을 켜면 마우스가 들어오지 않습니다.",float:"플로팅 창",floatSub:"옮기고 크기를 조절하며 게임 위에 고정할 수 있는 창입니다. 화면이 하나뿐이거나 다른 용도로도 쓰는 화면에 가장 좋습니다.",mainWarn:"메인 화면입니다. 가득 채우면 게임이 가려지므로 플로팅 창이나 다른 화면을 선택하세요.",orientTitle:"가로 또는 세로",wide:"가로",upright:"세로",orientNote:"세로를 선택하면 앱 창이 세로로 길어집니다. 큰 화면의 옆쪽에 두거나 세로로 세운 화면을 채울 때 좋습니다. 설정 > 일반에서 언제든 바꿀 수 있습니다.",signTitle:"소셜 기능 로그인",signSub:"다른 기능은 로그인 없이도 모두 작동합니다: 도보, 비행, 지상, MFD, 키 설정.",friends:"친구",friendsSub:"누가 어디에 접속해 있는지 보고 친구를 추가하세요. 목록은 다른 PC에서도 그대로 유지됩니다.",party:"파티",partySub:"파티원의 체력, 함선, 실드를 확인합니다.",lfg:"파티 찾기",lfgSub:"함께할 파티를 찾거나 직접 모집하세요.",orgs:"조직",orgsSub:"ORG 탭에서 가입하거나 새로 만드세요.",signNote:"다른 사람에게는 게임에서 읽어 온 Star Citizen 이름이 표시되고, Twitch나 Discord는 작은 표시로만 나타납니다. 로그인은 브라우저에서 진행되므로 앱은 비밀번호를 볼 수 없습니다. 파티 서버에는 Twitch 또는 Discord 사용자 번호와 이름, 친구 코드, 친구 목록만 저장됩니다.",signWith:"로그인 방법",linkNote:"나중에 둘 다 사용하면 연동됩니다. 친구 목록도 하나, 조직도 하나입니다.",skip:"로그인 없이 사용",skipNote:"이 경우 친구는 이 PC에만 저장됩니다. 설정 > 소셜 및 계정에서 나중에 로그인하거나 소셜 기능을 끌 수 있습니다.",signedIn:"로그인됨 ✓",finishBrowser:"브라우저에서 완료하세요",opensBrowser:"브라우저가 열립니다",loading:"불러오는 중…",alertsTitle:"게임 위 알림",alertsSub:"초대, 친구 요청, 구조 신호가 게임 화면 상단에 표시되어 여기서 응답해야 할 때를 알 수 있습니다.",overGame:"게임 위 표시",on:"켜짐",off:"꺼짐",size:"크기",small:"작게",medium:"보통",large:"크게",test:"테스트 · 지금 게임에 표시",alertsNote:"알림은 클릭할 수 없으며 마우스나 키보드를 가로채지 않습니다. 게임이 Borderless 모드여야 합니다. 설정 > 게임 위 표시에서 언제든 바꿀 수 있습니다.",looks:"표시 예시",sample:"<b>KESTREL</b> 님이 파티에 초대했습니다 · Spooner 화면에서 응답하세요",offNote:"게임 위에 아무것도 표시하지 않습니다. 초대는 앱에 계속 표시됩니다.",accept:"동의합니다",acceptNext:"동의 · 다음",showHere:"여기에 표시",finish:"완료",next:"다음",back:"뒤로",stepOf:"{i}/{n}단계",changeScreen:"· 설정 > 일반 또는 트레이 아이콘에서 언제든 변경 가능",suggested:"추천",main:"메인",scrTitle:"화면 {n}: {w} x {h}",scrMain:", 메인 화면",toastSwitch:"전환 중 - 선택한 화면에서 앱이 다시 시작됩니다",toastWaitSign:"로그인을 마치면 앱이 전환됩니다",toastTest:"메인 화면 상단에 테스트 알림이 표시되고 있습니다",termsBody:["Spooner Systems는 팬이 만든 비공식 앱입니다. Cloud Imperium이나 Corsair와 제휴 관계가 없고 두 회사의 보증이나 지원도 받지 않으므로, CIG 고객지원에 이 앱에 대해 문의하지 말아 주세요. Star Citizen과 그 함선(모델 포함), 이름 및 기타 모든 게임 콘텐츠는 Cloud Imperium의 소유입니다.",'이 앱은 무료이며 절대 판매되지 않습니다. 있는 그대로 제공되는 베타 버전이므로 사용에 따른 위험은 본인이 부담하며, Star Citizen 자체 약관을 지키는 것도 본인의 책임입니다. 게임 설정과 키 설정은 해당 버튼을 누를 때만 변경하고, 키 입력은 Star Citizen이 맨 앞에 있는 상태에서 버튼을 터치할 때만 합니다. 게임 패치로 일부 기능이 작동하지 않을 수 있습니다. 데이터는 파티, 친구, 파티 찾기, 조직, 직접 보내기로 선택한 보고서, 업데이트 확인을 위해서만 전송합니다. "다른 기기에서 사용"을 켜면 본인의 네트워크에 추가한 기기에서도 대시보드를 볼 수 있고, 허용하면 버튼도 누를 수 있습니다.',"약관 전문과 PC에서 전송되는 정보의 정확한 내용은 앱 폴더의 LICENSE 파일에 있습니다. 이 파일은 영어로 되어 있으며 영어 약관이 적용됩니다. 이 안내는 설정 > 도움말 및 업데이트 > 정보에서 언제든 볼 수 있습니다."]};

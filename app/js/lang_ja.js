@@ -366,6 +366,7 @@ TEST PLAYS IT NOW|テストで今すぐ再生
 TEST|テスト
 INCOMING MISSILE|ミサイル接近
 PULL UP|機首上げ
+TERRAIN|地面接近
 MISSILE LOCK|ミサイルロック
 RRR REMINDER|RRRリマインダー
 REMINDER|リマインダー
@@ -854,4 +855,21 @@ NOT SAVED: {}|保存できません: {}
 YOUR PC DIDN'T ANSWER|PCから応答がありません
 CONTROLS ARE OFF FOR THIS DEVICE - ALLOW THEM IN SETTINGS ON YOUR PC|このデバイスの操作はオフです - PCの設定で許可してください
 TOO QUICK - ONE AT A TIME|速すぎます - 1つずつお願いします
+YOU'RE ON THE MAP BETA|マップのベータ版を使用中です
+PLACES YOU ADD WITH MISSING LOCATION GO TO SPOONER|MISSING LOCATION で追加した場所は SPOONER に送られます
+MAP BETA {}|マップベータ版 {}
+YOU'RE ON THE TESTER LIST. YOU CAN GO BACK ANY TIME|テスターリストに登録されています。いつでも元に戻せます
+YOU'RE ON THE MAP TESTER LIST|マップのテスターリストに登録されています
+NO BETA IS OUT YET|ベータ版はまだありません
+GET THE BETA|ベータ版を入手
+BACK TO NORMAL|通常版に戻す
+TAP AGAIN TO GO BACK|もう一度タップで戻す
+THE BETA IS OVER FOR YOU|ベータ版の利用は終了しました
+GOING BACK TO THE NORMAL VERSION|通常版に戻します
+BETA {} IS OUT|ベータ版 {} が出ました
+INSTALL IT TOP RIGHT|右上からインストール
+YOU'RE A MAP TESTER|あなたはマップのテスターです
+GET THE BETA IN SETTINGS > HELP AND UPDATES|設定 > ヘルプとアップデート からベータ版を入手
+COULD NOT GET THE BETA|ベータ版を入手できませんでした
+TRY AGAIN IN A MINUTE|1分後にもう一度お試しください
 `,FIRST={terms:"はじめる前に",screen:"画面",sign:"サインイン",alerts:"通知",lang:"言語",langAuto:"Windowsの言語に合わせて選択しました。設定 > 一般でいつでも変更できます。",langNote:"設定 > 一般でいつでも変更できます。",screenTitle:"どこに表示しますか？",screenSub:"Windowsでの配置どおりの画面です。画面を選び、次に表示方法を選んでください。",yourScreens:"あなたの画面",identify:"識別 · 各画面の番号を表示",suggestNote:"おすすめ：2560 × 720の32:9画面（Xeneon Edge）、次にメインではない32:9画面。32:9画面がない場合はフローティングウィンドウです。",howOn:"画面{n}での表示方法",fill:"画面全体に表示",fillSub:"ダッシュボードを画面いっぱいに表示します。ゲームの横に置いた32:9タッチスクリーンに最適です。コックピットロックでマウスが入らないようにできます。",float:"フローティングウィンドウ",floatSub:"移動やサイズ変更ができ、ゲームの上に固定もできるウィンドウです。画面が1つの場合や、他の用途にも使う画面に最適です。",mainWarn:"これはメイン画面です。全体に表示するとゲームが隠れます：「フローティングウィンドウ」か別の画面を選んでください。",orientTitle:"横か縦か",wide:"横",upright:"縦",orientNote:"「縦」はアプリのウィンドウを縦長にします。大きな画面の端に置いたり、縦置きの画面全体に表示したりできます。設定 > 一般でいつでも変更できます。",signTitle:"ソーシャル機能にサインイン",signSub:"徒歩、フライト、地上車両、MFD、キーバインドなど、ほかの機能はサインインなしで使えます。",friends:"フレンド",friendsSub:"誰がどこにいるかを確認し、フレンドを追加できます。リストは別のPCにも引き継がれます。",party:"パーティー",partySub:"クルーの体力、船、シールド。",lfg:"パーティー募集",lfgSub:"クルーを探すか、自分のグループを募集できます。",orgs:"組織",orgsSub:"組織タブで参加または設立できます。",signNote:"他の人に見えるのは、ゲームから読み取ったStar Citizenの名前です。TwitchやDiscordは小さなマークで表示されるだけです。サインインはブラウザーで開くため、アプリがパスワードを見ることはありません。パーティーサーバーが保存するのは、TwitchまたはDiscordのユーザー番号と名前、フレンドコード、フレンドリストだけです。",signWith:"サインイン方法",linkNote:"後で両方使うと連携され、フレンドリストと組織が1つにまとまります。",skip:"サインインせずに使う",skipNote:"その場合、フレンドはこのPCにのみ保存されます。後でサインインしたり、ソーシャル機能をオフにしたりするには、設定 > ソーシャルとアカウントを開いてください。",signedIn:"サインイン済み ✓",finishBrowser:"ブラウザーで完了してください",opensBrowser:"ブラウザーが開きます",loading:"読み込み中…",alertsTitle:"ゲーム上の通知",alertsSub:"招待、フレンド申請、救難ビーコンがゲーム画面の上部に表示されるので、ここで応答すべきときがわかります。",overGame:"ゲーム上に表示",on:"オン",off:"オフ",size:"サイズ",small:"小",medium:"中",large:"大",test:"テスト · 今すぐゲーム内に表示",alertsNote:"通知はクリックできず、マウスやキーボードの操作を奪うこともありません。ゲームをBorderlessにする必要があります。設定 > ゲーム上に表示でいつでも変更できます。",looks:"表示例",sample:"<b>KESTREL</b>からパーティーに招待されました · Spoonerの画面で応答してください",offNote:"ゲーム上には何も表示しません。招待はアプリ内に表示されます。",accept:"同意する",acceptNext:"同意する · 次へ",showHere:"ここに表示",finish:"完了",next:"次へ",back:"戻る",stepOf:"ステップ {i} / {n}",changeScreen:"· 設定 > 一般、またはトレイアイコンからいつでも変更できます",suggested:"おすすめ",main:"メイン",scrTitle:"画面{n}：{w} x {h}",scrMain:"、メイン画面",toastSwitch:"切り替え中 - 選んだ画面でアプリが再起動します",toastWaitSign:"サインインが完了するとアプリが切り替わります",toastTest:"メイン画面の上部にテスト通知を表示しています",termsBody:["Spooner Systemsは非公式のファンメイドアプリです。Cloud ImperiumやCorsairとの提携はなく、承認やサポートも受けていません。このアプリについてCIGサポートに問い合わせないでください。Star Citizen、その船（モデルを含む）、名称、その他すべてのゲームコンテンツはCloud Imperiumに帰属します。","無料で、販売されることはありません。現状のまま提供されるベータ版です。ご利用は自己責任となり、Star Citizenの利用規約を守ることもご自身の責任です。ゲームの設定とキーバインドを変更するのは、そのためのボタンを押したときだけです。キーバインドを押すのは、Star Citizenが最前面にある状態でボタンをタップしたときだけです。ゲームのパッチによって一部が動かなくなることがあります。データを送信するのは、パーティー、フレンド、パーティー募集、組織、自分で送信を選んだレポート、更新の確認のためだけです。「別のデバイスで使う」をオンにすると、自分のネットワークで追加したデバイスにもダッシュボードを表示でき、許可すればそのボタンも押せます。","規約の全文と、PCから送信される内容の詳細は、アプリフォルダーのLICENSEファイルにあります。ファイルは英語で、英語版の規約が適用されます。この案内は、設定 > ヘルプと更新 > このアプリについてでいつでも確認できます。"]};
