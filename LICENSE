@@ -180,18 +180,69 @@ It only sends something in these cases:
   Citizen is in front, and either MINING is open and you're seated in a ship or
   vehicle, or you're on foot at a station with a refinery. If the game sends no
   telemetry, the app can't tell where you are, so it looks whenever MINING is
-  open and the game is in front. The pictures are never saved or sent.
+  open and the game is in front. The pictures are never saved or sent, except as
+  said just below. When you tell it a number it couldn't read, it keeps the
+  shapes of those digits on your PC (data\scanner-learned.txt), and FORGET in
+  Settings > GAME OVERLAY deletes them.
+- Scan numbers you share (SHARE TO HELP EVERYONE, off until you switch it on):
+  when you answer WHAT NUMBER DO YOU SEE?, the small picture you were shown, the
+  number you typed, the size of your screen, your ship's maker and the app's
+  version go to the party server, to make the scanner better for everyone. Not
+  your name and not the rest of your screen. The server keeps them with the day
+  they came, not who sent them, so they can't be found and taken back later.
+  Only the developer can see them. Switch it off and nothing more is sent.
+- Reading your screen for the map (MAP > EXACT SPOT, off until you switch it on):
+  this sends nothing either. While MAP is open and the game is in front, the app
+  reads your position from the game's own display info in the top right corner.
+  The pictures are never saved or sent.
 - Updates: the app asks GitHub whether there's a new version, and downloads
   it from GitHub when you press INSTALL.
 - The beta: without signing in, the app asks the party server whether a beta is
   open to everyone, and for its download link if you choose it. It sends no name
   and no number of yours. If you're signed in, see Map testers below.
+- Places you add (MAP > MISSING LOCATION), if you're signed in with Twitch or
+  Discord: the place's name and its position go to the party server and are kept
+  there, so the place can be checked and put on everyone's map. The server keeps
+  your sign-in name with it, so Spooner can see who added it. The map itself
+  won't show it. Not signed in, it stays on your own map only.
 - Map testers: if you're signed in, the app asks the party server whether you're
-  on the map tester list. If you are, it can give you a beta version, also from
-  GitHub. The server keeps your sign-in name and when you were last seen on the
-  list.
-Apart from what is listed above (player names and friend codes, signed-in
-accounts, waiting friend requests, who is in a party, looking-for-group groups,
+  on the map tester list. The server keeps your sign-in name and when you were
+  last seen on the list.
+- Spots map testers save (24 Dec): while you're on the map tester list, each
+  marker you make goes to the party server too, with its name, position and your
+  sign-in name, so Spooner can fill in the map. Not its note, not your older
+  markers and not ones others sent you. Turn it off with DON'T SEND MY SPOTS in
+  MAP > MARKERS.
+- Your position from /showlocation: when you press MISSING LOCATION, LOCATION
+  CHECK or MAKE A MARKER HERE on the MAP, the app opens the game's chat, pastes /showlocation there
+  (that replaces what was on your clipboard) and sends it. Only when you press,
+  only that one command, and only with the game in front. You can type it
+  yourself instead. The game then copies your position, and the MAP reads it from
+  the clipboard. It looks for that exact wording only, while the game is
+  running, and doesn't send it, except as said just above.
+- Marker codes (MAP > MARKERS > COPY CODE): when you press COPY CODE, the
+  marker's place, time, name and note go to the party server, which gives back a
+  short code. Anyone with the code can get the marker. The server doesn't keep
+  who made it, and deletes it once it hasn't been used for 30 days.
+- Danger reports (MAP > REPORT DANGER): when you report a place, the place, what
+  you saw, your player name and a scrambled form of the game server you're on go
+  to the party server, and everyone with the app sees them for an hour. So does
+  answering one (STILL THERE, GONE NOW, NEVER THERE), without showing your name.
+  The reports are kept in memory only and never saved. Opening MAP asks the
+  party server for the reports there are, and for your Community Rep.
+- Community Rep: the party server saves the times your reports were backed up
+  (for 90 days) or called false (for 30 days), under a scrambled number for your
+  copy of the app, not your name. A report by a pilot with a high rep shows as
+  trusted. Three false ones in 30 days and you can't report for a week.
+- Map problems: REPORT MAP PROBLEM sends the
+  same as SEND REPORT, plus where you are on the map and a picture of the map,
+  which you can take out first.
+- Prices and shops (MAP > CARGO > GET PRICES, and SHOW SHOPS): the app asks
+  uexcorp.space, a players' site, for its lists. The request says nothing about
+  you, but like any website it can see your internet address. Nothing is asked
+  until you press one of them; after that they're refreshed about once a day.
+Apart from what is listed above (player names and friend codes, shared scan
+numbers, signed-in accounts, waiting friend requests, who is in a party, looking-for-group groups,
 orgs, blocks and the counts), the party server saves nothing. It backs up what
 it saves at every restart and once a day, and keeps the newest 40 backups, so
 something deleted can stay in those for a while. The developer runs the party

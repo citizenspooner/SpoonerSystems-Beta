@@ -1,12 +1,17 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spooner Systems</title>
+<link rel="icon" type="image/png" href="icon.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="css/loadouts.css">
+<link rel="stylesheet" href="css/banner.css">
+<link rel="stylesheet" href="css/orgscroll.css">
+<link rel="stylesheet" href="css/face.css">
 <script>
-// a panel in a frame of a combined window (js/group.js): what it asks of the app goes through that window
+// a panel in a frame of a combined window (group.html): what it asks of the app goes through that window
 if (/[?&]ingroup=1/.test(location.search) && parent !== window) try {
   const w = parent.spoonerBridge(window);
   if (w) Object.defineProperty(window, 'chrome', { value: { webview: w }, configurable: true, writable: true });
@@ -14,445 +19,54 @@ if (/[?&]ingroup=1/.test(location.search) && parent !== window) try {
 </script>
 <script type="importmap">
 { "imports": {
-    "three": "./lib/three/three.module.js",
-    "three/addons/": "./lib/three/addons/"
+    "three": "/lib/three/three.module.js",
+    "three/addons/": "/lib/three/addons/"
 } }
 </script>
 </head>
-<body class="boot release">
-<div id="threat" aria-live="assertive"><b id="threatTxt"></b></div>
-<div id="root">
-  <header id="top">
-    <div class="brand"><b>SPOONER</b><i>//</i><span>SYSTEMS</span><em id="verTag" class="vertag"></em><small>STAR CITIZEN COMPANION</small></div>
-    <nav id="tabs">
-      <button data-p="suit">ON FOOT</button>
-      <button data-p="flight">FLIGHT</button>
-      <button data-p="ground">GROUND</button>
-      <button data-p="mfd">MFD</button>
-      <button data-p="fleet">SOCIAL</button>
-      <button data-p="org">ORG</button>
-      <button data-p="keys">KEYBINDS</button>
-      <button data-p="mining">MINING</button>
-      <button data-p="bp">BLUEPRINTS</button>
-    </nav>
-    <button id="autoBtn" class="chip" title="AUTO SWITCH"><span class="dot"></span><span class="t">AUTO<span class="lg"> SWITCH</span></span></button>
-    <button id="editBtn" class="chip" title="Hide the panels you don't want on this tab"><span data-icon="panels"></span><span class="t"><b class="e"><span class="lg">EDIT </span>PANELS</b><b class="d">DONE</b></span></button>
-    <div class="spacer"></div>
-    <div id="updBox" class="updbox"></div>
-    <div id="src" class="badge demo"><span class="dot"></span><span class="t">DEMO</span><small class="s"></small></div>
-    <button id="seeBtn" class="iconbtn" title="See-through"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg></button>
-    <button id="pinBtn" class="iconbtn" title="Keep on top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/></svg></button>
-    <button id="lockBtn" class="lock"><span class="ico"></span><span class="t"><span class="lg">COCKPIT </span>LOCK</span><span class="hold"></span></button>
-    <button id="gearBtn" class="iconbtn" data-icon="wrench"></button>
-    <button id="quitBtn" class="iconbtn" title="Double-click to close Spooner Systems"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  </header>
-  <main id="main">
-    <section id="left" class="panel">
-      <div id="shipPanel">
-        <div id="viewer"></div>
-        <div class="viewer-msg" id="viewerMsg"></div>
-        <div class="qnav" id="qNav" hidden><div class="qn-top"><span class="qn-st"></span><b class="qn-eta num"></b></div>
-          <div class="qn-dest"></div><div class="qn-bar"><i></i></div><div class="qn-row"></div></div>
-        <div class="qnav mcnav" id="mcNav" hidden><div class="qn-top"><span class="qn-st">REMINDER</span><span class="mc-ico" data-icon="rrr"></span></div>
-          <div class="qn-dest">REPAIR · REARM · REFUEL</div><div class="qn-bar"><i></i></div></div>
-        <div class="ptitle"><span data-icon="ship"></span>ACTIVE VEHICLE</div>
-        <div class="shipchips" data-k="chips"></div>
-        <div class="shipfoot">
-          <div class="shipname" data-k="shipname">—</div>
-          <div class="shipmaker" data-k="maker">—</div>
-          <div class="hullrow">
-            <div class="gearbox" id="gearbox"><span class="gico" data-icon="gearleg"></span><span class="gt" data-k="gear">—</span></div>
-            <div class="cmrow" id="cmRow"><div class="mini"><span>DECOY</span><b class="num" data-k="sp_decoy">—</b></div><div class="mini"><span>NOISE</span><b class="num" data-k="sp_noise">—</b></div></div>
-            <div id="hsBox">
-              <div class="hsb"><div class="mini"><span>HULL</span><b class="num" data-k="hull">—</b></div><div class="seg" data-seg="hull" data-n="16"></div></div>
-              <div class="hsb"><div class="mini"><span>SHIELDS</span><b class="num" data-k="shield">—</b></div><div class="seg" data-seg="shield" data-n="16"></div></div>
-            </div>
-            <div class="minivit">
-              <div data-mv="health"><span data-icon="heart"></span><span class="mvl">HEALTH</span><b class="num" data-k="mvh">—</b><i></i></div>
-              <div data-mv="hunger"><span data-icon="food"></span><span class="mvl">NUTRITION</span><b class="num" data-k="mvf">—</b><i></i></div>
-              <div data-mv="thirst"><span data-icon="drop"></span><span class="mvl">HYDRATION</span><b class="num" data-k="mvd">—</b><i></i></div>
-            </div>
-          </div>
-        </div>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <header id="top">
+      <div class="brand"><b>SPOONER</b><i>//</i><span>SYSTEMS</span><u id="betaTag" hidden>BETA</u></div>
+      <nav id="tabs"></nav>
+      <button id="pageBtn" aria-haspopup="true" aria-expanded="false"><b id="pageName">ON FOOT</b><i>▾</i><span id="pageDots"></span></button>
+      <div class="tools">
+        <span id="src" class="src demo" title="Where the numbers come from"><b>DEMO</b><small></small></span>
+        <label class="sel" title="AUTO: Star Citizen while it runs, the demo until then"><span>DATA</span><select id="srcSel"><option value="auto">AUTO</option><option value="live">LIVE</option><option value="demo">DEMO</option></select></label>
+        <label class="sel" title="Try the page at another screen size"><span>SCREEN</span><select id="screenSel"></select></label>
+        <button id="addBtn" class="tbtn" title="Add a panel from any page">＋ <b>ADD PANEL</b></button>
+        <button id="editBtn" class="tbtn"><span data-icon="panels"></span><b>EDIT LAYOUT</b></button>
+        <button id="hideBtn" class="ibtn" title="Hide popped-out panels" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="no" d="M4 20L20 4"/></svg></button>
+        <button id="popBtn" class="ibtn" title="This page in a window of its own"><span data-icon="popout"></span></button>
+        <button id="lockBtn" class="ibtn" title="Cockpit lock: hold for a second"><span data-icon="lock"></span></button>
+        <button id="setBtn" class="ibtn" title="Settings"><span data-icon="wrench"></span></button>
       </div>
-      <div id="mfdLeft">
-        <div class="mfdship"><div><div class="shipname" data-k="ml_name">—</div><div class="shipmaker" data-k="ml_maker">—</div></div><span class="mfdtype" data-k="ml_type"></span></div>
-        <section class="mfd" data-slot="0"></section>
-      </div>
-      <div id="personal">
-        <div class="ptitle"><span data-icon="person"></span>PERSONAL SYSTEMS<span class="r" data-k="pname"></span></div>
-        <div class="ploc"><span data-icon="pin"></span><div class="path" data-k="loc">—</div></div>
-        <div class="pmid">
-          <div class="loadout" id="loadout"></div>
-          <div class="pholo" id="pilotHolo"><span class="pholo-st" data-k="pstance"></span><span class="pholo-cs" id="pholoCs" hidden></span></div>
-        </div>
-        <div class="pvit">
-          <div class="ring"><svg viewBox="0 0 280 280" data-k="ringsvg"></svg><div class="c"><b class="num" data-k="health">—</b><span>HEALTH</span></div></div>
-          <div class="hr">
-            <div class="mini"><span>HEART RATE</span><span data-k="hrstate"></span></div>
-            <div class="big num"><span data-k="hr">—</span><small>BPM</small></div>
-          </div>
-          <canvas id="ecg" width="560" height="140"></canvas>
-        </div>
-      </div>
-    </section>
-    <section id="center">
-      <div class="view" id="flightTop">
-        <div class="tile panel big" data-t="speed">
-          <div class="lbl"><span data-icon="velocity"></span>VELOCITY</div>
-          <svg class="speedarc" viewBox="0 0 150 150" data-k="arc"></svg>
-          <div class="val num"><span data-k="speed">—</span><small>m/s</small></div>
-          <div class="sub" data-k="speedsub"></div>
-          <div class="boostline">
-            <div class="mini"><span>BOOST</span><b class="num" data-k="boost">—</b></div>
-            <div class="seg thin" data-seg="boost" data-n="20"></div>
-          </div>
-        </div>
-        <div class="tile panel" data-t="alt"><div class="lbl"><span data-icon="altitude"></span>ALTITUDE</div>
-          <div class="val num"><span data-k="alt">—</span><small>m</small></div><div class="sub"><span data-k="altsrc">RADAR</span> <b class="num" data-k="ralt">—</b> &nbsp; ATMO <b class="num" data-k="atmo">—</b></div></div>
-        <div class="tile panel" data-t="hdg"><div class="lbl"><span data-icon="heading"></span>HEADING</div>
-          <div class="val num"><span data-k="hdg">—</span><small>°</small></div><div class="tape" data-k="tape"><div class="marks"></div><div class="caret"></div></div></div>
-        <div class="tile panel" data-t="h2"><div class="lbl"><span data-icon="fuel"></span>HYDROGEN<span class="r num" data-k="h2">—</span></div>
-          <div class="seg" data-seg="h2" data-n="14"></div><div class="sub" data-k="h2sub"></div></div>
-        <div class="tile panel" data-t="qt"><div class="lbl"><span data-icon="quantum"></span>QUANTUM<span class="r num" data-k="qtf">—</span></div>
-          <div class="seg" data-seg="qtf" data-n="14"></div><div class="sub" data-k="qtsub"></div></div>
-        <div class="tile panel" data-t="vsi"><div class="lbl"><span data-icon="vsi"></span>VERTICAL SPEED</div>
-          <div class="val num"><span data-k="vsi">—</span><small>m/s</small></div><div class="sub" data-k="vsisub"></div></div>
-        <div class="tile panel" data-t="g"><div class="lbl"><span data-icon="g"></span>G-LOAD</div>
-          <div class="val num"><span data-k="g">—</span><small>G</small></div><div class="seg thin" data-seg="g" data-n="12"></div></div>
-        <div class="tile panel ctrls" data-t="ctrls" style="grid-column: span 2"><div class="lbl"><span data-icon="ifcs"></span>CONTROLS<span class="r" data-k="ctrlnote"></span><button class="cfav" data-favs title="Choose your six"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2.6L14.9 8.6L21.6 9.5L16.8 14.2L17.9 20.9L12 17.7L6.1 20.9L7.2 14.2L2.4 9.5L9.1 8.6Z"/></svg></button></div>
-          <div class="cgrid">
-            <button class="cbtn" data-press="v_lights" data-st="lights"><span data-icon="light"></span><b>LIGHTS</b><i data-k="c_lights">—</i></button>
-            <button class="cbtn" data-press="v_ifcs_vector_decoupling_toggle" data-st="coupled"><span data-icon="ifcs"></span><b>FLIGHT</b><i data-k="c_coupled">—</i></button>
-            <button class="cbtn" data-press="v_vtol_toggle" data-st="vtol"><span data-icon="vtol"></span><b>VTOL</b><i data-k="c_vtol">—</i></button>
-            <button class="cbtn" data-press="v_flightready" data-st="ready"><span data-icon="power"></span><b>FLIGHT READY</b><i>PRESS</i></button>
-            <button class="cbtn lowfly" data-lowfly><span data-icon="lowfly"></span><b>LOW FLYING</b><i>OFF</i></button>
-            <button class="cbtn mcheck" data-rrr><span data-icon="rrr"></span><b>RRR REMINDER</b><i>OFF</i></button>
-          </div></div>
-      </div>
-      <div class="view" id="mfdView">
-        <div class="mfdtop panel">
-          <div><small>VELOCITY</small><b class="num"><span data-k="m_speed">—</span><i data-k="m_speedu">m/s</i></b></div>
-          <div><small data-k="m_altl">ALTITUDE</small><b class="num"><span data-k="m_alt">—</span><i>m</i></b></div>
-          <div><small>HEADING</small><b class="num"><span data-k="m_hdg">—</span><i>°</i></b></div>
-          <div><small>VERTICAL</small><b class="num"><span data-k="m_vsi">—</span><i>m/s</i></b></div>
-          <div><small>G-LOAD</small><b class="num"><span data-k="m_g">—</span><i>G</i></b></div>
-          <div><small>HYDROGEN</small><b class="num" data-k="m_h2">—</b></div>
-          <div><small>BOOST</small><b class="num" data-k="m_boost">—</b></div>
-          <div><small>FLIGHT</small><b data-k="m_mode">—</b></div>
-          <div><small>GEAR</small><b data-k="m_gear">—</b></div>
-        </div>
-        <div class="mfds" id="mfds"><section class="mfd" data-slot="1"></section><section class="mfd" data-slot="2"></section><section class="mfd" data-slot="3"></section></div>
-      </div>
-      <div class="view" id="combatTop">
-        <div class="tile panel big" data-t="weap" style="grid-column: span 2">
-          <div class="lbl"><span data-icon="weapons"></span>WEAPONS<span class="r" data-k="preset"></span></div>
-          <ul class="wlist" data-k="wlist"></ul>
-        </div>
-        <div class="tile panel" data-t="cm" style="grid-row: span 2"><div class="lbl"><span data-icon="decoy"></span>COUNTERS</div>
-          <div class="cms"><button class="cmb" data-press="v_weapon_countermeasure_decoy_launch" data-hold="150"><b class="num" data-k="decoy">—</b><span>DECOY · TAP</span></button><button class="cmb" data-press="v_weapon_countermeasure_noise_launch"><b class="num" data-k="noise">—</b><span>NOISE · TAP</span></button></div>
-          <div class="sub" style="margin-top:auto" data-k="gimbal"></div></div>
-        <div class="tile panel" data-t="threat" style="grid-column: span 2"><div class="lbl"><span data-icon="alert"></span>THREAT</div>
-          <div class="threats" data-k="threats"></div></div>
-        <div class="tile panel" data-t="cvel" style="grid-column: span 2"><div class="lbl"><span data-icon="velocity"></span>VELOCITY</div>
-          <div class="val num"><span data-k="cspeed">—</span><small>m/s</small></div><div class="sub" data-k="cspeedsub"></div></div>
-      </div>
-      <div class="view" id="suitTop">
-        <div class="tile panel mt" data-t="o2"><div class="lbl"><span data-icon="oxygen"></span>OXYGEN</div>
-          <div class="val num"><span data-k="o2">—</span><small>%</small></div><span data-glyph="o2"></span><div data-mb="o2"></div></div>
-        <div class="tile panel mt" data-t="btemp"><div class="lbl"><span data-icon="temp"></span>BODY TEMP<span class="r" data-k="btempsub"></span></div>
-          <div class="val num"><span data-k="btemp">—</span><small>°C</small></div><span data-glyph="btemp"></span><div data-mb="btemp"></div></div>
-        <div class="tile panel mt" data-t="thirst"><div class="lbl"><span data-icon="drop"></span>HYDRATION</div>
-          <div class="val num"><span data-k="thirst">—</span><small>%</small></div><span data-glyph="thirst"></span><div data-mb="thirst"></div></div>
-        <div class="tile panel mt" data-t="hunger"><div class="lbl"><span data-icon="food"></span>NUTRITION</div>
-          <div class="val num"><span data-k="hunger">—</span><small>%</small></div><span data-glyph="hunger"></span><div data-mb="hunger"></div></div>
-        <div class="tile panel" data-t="breath"><div class="lbl"><span data-icon="leaf"></span>ATMOSPHERE</div>
-          <div class="val" style="font-size:34px"><span data-k="breath">—</span></div><div class="sub" data-k="breathsub"></div></div>
-        <div class="tile panel mt" data-t="etemp"><div class="lbl"><span data-icon="temp"></span>OUTSIDE</div>
-          <div class="val num"><span data-k="etemp">—</span><small>°C</small></div><span data-glyph="etemp"></span><div data-mb="etemp"></div></div>
-        <div class="tile panel mt" data-t="press"><div class="lbl"><span data-icon="gauge"></span>PRESSURE</div>
-          <div class="val num"><span data-k="press">—</span><small data-k="pressu"></small></div><span data-glyph="press"></span><div data-mb="press"></div></div>
-        <div class="tile panel mt" data-t="grav"><div class="lbl"><span data-icon="g"></span>GRAVITY</div>
-          <div class="val num"><span data-k="grav">—</span><small>G</small></div><span data-glyph="grav"></span><div data-mb="grav"></div></div>
-        <div class="tile panel mt" data-t="rad"><div class="lbl"><span data-icon="radiation"></span>RADIATION</div>
-          <div class="val num"><span data-k="rad">—</span><small>rad/s</small></div><span data-glyph="rad"></span><div data-mb="rad"></div></div>
-        <div class="tile panel" data-t="zone"><div class="lbl"><span data-icon="shield"></span>ZONE</div>
-          <div class="val" style="font-size:30px"><span data-k="zone">—</span></div><div class="sub" data-k="zonesub"></div></div>
-      </div>
-      <div id="vehRow">
-      <section id="power" class="panel">
-        <div class="ptitle"><span data-icon="power"></span>POWER MANAGEMENT<span class="r" data-k="pnote"></span><button class="preset" data-press="v_engineering_assignment_reset">RESET PRIORITY</button></div>
-        <div class="prow" id="prow"></div>
-      </section>
-      </div>
-      <div id="footRow">
-      <section id="pstatus" class="panel">
-        <div class="ptitle"><span data-icon="shield"></span>STATUS</div>
-        <div class="bdl" data-t="bdl">
-          <div class="mini"><span><span data-icon="drop"></span>DRUG LEVEL (BDL)</span><b class="num" data-k="bdl">—</b></div>
-          <div class="seg" data-seg="bdl" data-n="3"></div>
-          <div class="sub" data-k="bdlsub"></div>
-        </div>
-        <div class="envlist">
-          <div><span>STANCE</span><b data-k="stance">—</b></div>
-          <div><span>AUEC</span><b class="num" data-k="uec">—</b></div>
-          <div><span>CRIMESTAT</span><b class="num" data-k="crime">—</b></div>
-          <div><span>ARMISTICE</span><b data-k="parm">—</b></div>
-        </div>
-      </section>
-      <section id="log" class="panel">
-        <div class="ptitle" style="color:var(--amber)"><span data-icon="alert" style="color:var(--amber)"></span>EVENT LOG<span class="r" data-k="logn"></span></div>
-        <ul id="logList"></ul>
-      </section>
-      <section id="party" class="panel"></section>
-      </div>
-    </section>
-    <section id="fleetView"></section>
-    <section id="orgView"></section>
-    <section id="keysView"></section>
-    <section id="miningView"></section>
-    <section id="bpView"></section>
-    <aside id="drawer">
-      <button class="handle" id="drawerHandle"><span data-icon="contract"></span><span class="n num" data-k="mcount">0</span><span class="v">CONTRACTS</span></button>
-      <div class="dbody">
-        <div class="ptitle"><span data-icon="contract"></span>ACTIVE CONTRACTS<span class="r num" data-k="mcount2"></span><button class="dclose" id="drawerClose" data-icon="chevron"></button></div>
-        <div class="mlist" id="mlist"></div>
-        <div class="msrc" data-k="msrc"></div>
-      </div>
-    </aside>
-  </main>
-  <footer id="bottom">
-    <div id="overall"><span class="dot"></span><span data-k="overall">ALL SYSTEMS NOMINAL</span></div>
-    <div id="anns"></div>
-    <div class="spacer"></div>
-    <div class="who" data-k="who"></div>
-    <span class="sep">|</span>
-    <div class="num" data-k="server" title=""></div>
-    <span class="sep" data-r="serversep">|</span>
-    <div data-k="perf"></div>
-    <span class="sep">|</span>
-    <div class="num" data-k="session"></div>
-    <span class="sep">|</span>
-    <div class="num" data-k="clock"></div>
-    <div id="editTray"></div>
-  </footer>
-  <div id="socialDock"><button class="pf-btn pf-fadd" data-dock="add" title="Add a friend by their friend code">+</button><button class="pf-btn pf-fbtn" data-dock="friends">FRIENDS<i id="dockCount"></i></button></div>
-  <div id="settings">
-    <div class="swrap">
-    <div class="sbox panel">
-      <nav class="snav" aria-label="Settings sections">
-        <div class="ptitle"><span data-icon="wrench"></span>SETTINGS</div>
-        <label class="sfind"><input id="setFind" spellcheck="false" autocomplete="off" placeholder="FIND A SETTING"><button id="setFindX" title="Clear the search">CLEAR</button></label>
-        <button data-spage="general" data-say="HOW THE APP BEHAVES"><b>GENERAL</b><small>SCREEN · UNITS · DEMO · CONTRACTS</small></button>
-        <button data-spage="look" data-say="WHAT YOU SEE, AND WHERE"><b>LOOK AND LAYOUT</b><small>COLOUR · TABS · PANELS</small></button>
-        <button data-spage="over" data-say="WHAT THE APP DRAWS ON TOP OF STAR CITIZEN"><b>OVER THE GAME</b><small>NOTIFICATIONS · STICK INPUTS · MINING SCAN</small></button>
-        <button data-spage="game" data-say="WHERE THE GAME IS, AND THE KEYS THE DASH PRESSES"><b>GAME AND KEYS</b><small>GAME FOLDERS · DASH KEYS</small></button>
-        <button data-spage="social" data-say="FRIENDS, PARTIES AND YOUR ACCOUNT"><b>SOCIAL AND ACCOUNT</b><small>SOCIAL ON/OFF · SIGN IN · MOVE</small></button>
-        <button data-spage="help" data-say="KEEP IT UP TO DATE, AND TELL US WHAT WENT WRONG"><b>HELP AND UPDATES</b><small>UPDATES · REPORTS · ABOUT</small></button>
-        <button data-spage="dev" class="devonly" data-say="YOUR DEV COPY ONLY - NEVER IN A RELEASE"><b>DEV COPY ONLY</b><small>DEMO SHIP · PARTY SERVER LIMITS</small></button>
-      </nav>
-      <div class="smain">
-        <div class="shead"><h2 id="setTitle">GENERAL</h2><span id="setSay"></span><span class="r">SAVED AS YOU GO</span></div>
-        <div class="spages" id="setPages">
-          <div class="sfound" id="setFound"></div>
-          <section class="spage" data-spage="general">
-            <div class="scard tall" id="scrRow" style="display:none" data-find="WHICH SCREEN MONITOR DISPLAY FILL FLOATING WINDOW FIRST START">
-              <div class="slab"><b>SCREEN</b><small>WHERE THE APP SHOWS · CHANGES AT ONCE</small></div><div class="scrset" id="scrSet"></div></div>
-            <div class="scard" data-find="SHOWING METRES KILOMETRES KM SPEED DISTANCE">
-              <div class="slab"><b>UNITS</b><small>DISTANCES AND SPEEDS</small></div>
-              <div class="seg3" data-set="units"><button data-v="metric">M · M/S</button><button data-v="km">KM · KM/H</button></div></div>
-            <div class="scard" data-find="VERTICAL PORTRAIT UPRIGHT ROTATED SIDEWAYS LANDSCAPE WIDE SCREEN SHAPE ORIENTATION">
-              <div class="slab"><b>SCREEN SHAPE</b><small>VERTICAL MAKES THE WINDOW TALL · AUTO GOES BY THE WINDOW</small></div>
-              <div class="seg3" data-set="orient"><button data-v="auto">AUTO</button><button data-v="h">HORIZONTAL</button><button data-v="v">VERTICAL</button></div></div>
-            <div class="scard" data-find="TEXT SIZE FONT BIGGER LARGER SCALE ZOOM READ ACCESSIBILITY">
-              <div class="slab"><b>TEXT SIZE</b><small>WORDS AND LABELS · BIG NUMBERS STAY THE SAME</small></div>
-              <div class="seg3" data-set="textSize"><button data-v="100">100%</button><button data-v="115">115%</button><button data-v="130">130%</button></div></div>
-            <div class="scard" data-find="LANGUAGE TRANSLATE ENGLISH SPRACHE DEUTSCH GERMAN LANGUE FRANÇAIS FRENCH IDIOMA ESPAÑOL SPANISH PORTUGUÊS PORTUGUESE LINGUA ITALIANO ITALIAN NEDERLANDS DUTCH POLSKI POLISH ČEŠTINA CZECH TÜRKÇE TURKISH РУССКИЙ RUSSIAN УКРАЇНСЬКА UKRAINIAN 日本語 JAPANESE 한국어 KOREAN 中文 简体中文 繁體中文 CHINESE SIMPLIFIED TRADITIONAL">
-              <div class="slab"><b>LANGUAGE</b><small>THE APP'S OWN WORDS · GAME NAMES STAY IN ENGLISH</small></div>
-              <div translate="no"><button class="lang-now" id="langNow" aria-expanded="false">ENGLISH</button><div class="seg3 lang-list" id="langList" data-set="lang" hidden></div></div></div>
-            <div class="scard w2" data-find="DATA SOURCE AUTO LIVE ONLY DEMO SCENE CYCLE">
-              <div class="slab"><b>DATA</b><small>AUTO SHOWS THE GAME WHEN IT'S SENDING, AND THE DEMO WHEN IT ISN'T</small></div>
-              <div class="sline"><div class="seg3" data-set="source"><button data-v="auto">AUTO</button><button data-v="live">LIVE ONLY</button><button data-v="demo">DEMO</button></div>
-                <span class="sdemo" id="sceneWrap"><em>THE DEMO PLAYS</em><span class="seg3" data-set="scene"><button data-v="cycle">EVERYTHING IN TURN</button><button data-v="flight">FLIGHT</button><button data-v="combat">COMBAT</button><button data-v="foot">ON FOOT</button></span></span></div></div>
-            <div class="scard" data-find="CONTRACTS DRAWER MISSIONS OPEN ON NEW">
-              <div class="slab"><b>CONTRACTS</b><small>WHEN A NEW ONE COMES IN</small></div>
-              <div class="seg3" data-set="drawerAuto"><button data-v="on">OPEN THE DRAWER</button><button data-v="off">STAY CLOSED</button></div></div>
-            <div class="scard" data-find="USE ON ANOTHER DEVICE TABLET PHONE IPAD WIFI WI-FI SECOND PC REMOTE BROWSER QR CODE TOUCH CONTROLS">
-              <div class="slab"><b>USE ON ANOTHER DEVICE</b><small>A TABLET, PHONE OR SECOND PC ON YOUR WI-FI</small></div>
-              <div id="remoteBox"></div></div>
-            <div class="scard" data-find="COCKPIT LOCK MOUSE TOUCH">
-              <div class="slab"><b>COCKPIT LOCK BLOCKS</b><small>WHAT THE LOCK AT THE TOP STOPS</small></div>
-              <div class="seg3" data-set="lockMode"><button data-v="mouse">MOUSE ONLY</button><button data-v="all">MOUSE + TOUCH</button></div></div>
-            <div class="scard" data-find="SHIP ROTATION SPIN FOLLOW MODEL HOLOGRAM">
-              <div class="slab"><b>SHIP HOLOGRAM</b><small>HOW THE SHIP MODEL MOVES</small></div>
-              <div class="seg3" data-set="spin"><button data-v="follow">FOLLOW MY SHIP</button><button data-v="on">SLOW SPIN</button><button data-v="off">STILL</button></div></div>
-            <div class="scard supcard" data-find="SUPPORT HELP DISCORD SERVER COMMUNITY STREAM TWITCH UPDATES QUESTIONS CONTACT TIP DONATE BREW COFFEE">
-              <div class="slab"><b>SUPPORT AND UPDATES</b><small>HELP ON DISCORD · NEWS ON THE STREAM</small></div>
-              <div class="suplinks">
-                <button class="suplink dc" data-url="https://discord.gg/SpoonerCrew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg><span><b>LOOKING FOR SUPPORT? JOIN OUR DISCORD</b><em translate="no">discord.gg/SpoonerCrew</em></span></button>
-                <button class="suplink tw" data-url="https://www.twitch.tv/citizenspooner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span><b>STOP BY THE STREAM FOR APP UPDATES AND QUESTIONS</b><em translate="no">twitch.tv/citizenspooner</em></span></button>
-              </div>
-              <div class="stip"><button class="suplink tip" data-url="https://streamelements.com/citizenspooner/tip"><i aria-hidden="true">☕</i>BUY ME A BREW</button><small>THE APP IS FREE. A BREW KEEPS IT GOING.</small></div></div>
-          </section>
-          <section class="spage" data-spage="look">
-            <div class="scard w2" data-find="ACCENT COLOUR COLOR THEME HEX HIGHLIGHT SHIP MAKER MANUFACTURER BRAND">
-              <div class="slab"><b>ACCENT COLOUR</b><small>THE HOLOGRAM AND EVERY HIGHLIGHT · WARNINGS STAY AMBER AND RED</small></div>
-              <div class="sline"><div class="accents" id="accents"></div><label class="hexbox"><i id="hexDot"></i>#<input id="hexIn" maxlength="7" spellcheck="false" autocomplete="off"></label></div>
-              <div class="sline"><div class="seg3" data-set="makerAccent"><button data-v="off">MY OWN COLOUR</button><button data-v="on">MATCH THE SHIP MAKER</button></div><small class="snote">IN A SHIP, THE DASH WEARS ITS MAKER'S COCKPIT COLOUR · ON FOOT, YOURS</small></div></div>
-            <div class="scard w2 n1" data-find="TABS HIDE A TAB OWN WINDOW POP OUT BAR">
-              <div class="slab"><b>TABS ON THE BAR</b><small>RIGHT-CLICK A TAB TO OPEN IT IN ITS OWN WINDOW</small></div>
-              <div class="seg3" id="tabPick"></div></div>
-            <div class="scard wall" data-find="PANELS CUSTOMISE CUSTOMIZE TURN OFF TILES LAYOUT RESET DRAG SWAP MOVE">
-              <div class="shd"><div class="slab"><b>PANELS</b><small>TURN ONE OFF AND THE REST OF THE PAGE GROWS INTO ITS SPACE. TO MOVE THINGS ROUND, HOLD A TAB, A TILE OR A PANEL'S TITLE FOR HALF A SECOND, THEN DRAG IT ONTO A LIT BOX: THEY SWAP</small></div>
-                <div class="seg3"><button data-layout="reset" class="amb" title="Put every tab, tile and panel you dragged back where it started">PUT MOVED THINGS BACK</button></div></div>
-              <div class="pnlset" id="panelPick"></div></div>
-            <div class="scard wall" id="seeRow" style="display:none" data-find="SEE-THROUGH SEE THROUGH WINDOW OPACITY TRANSPARENCY TRANSPARENT FADE OVER THE GAME POP-OUT POP OUT CLICK-THROUGH CLICK THROUGH GHOST">
-              <div class="slab"><b>SEE-THROUGH WINDOWS</b><small>SEE THE GAME THROUGH A WINDOW DRAGGED OVER IT · STAR CITIZEN MUST BE BORDERLESS OR WINDOWED</small></div>
-              <div class="see-rows">
-                <div class="see-r"><span class="see-n">THIS WINDOW</span><input id="opacityIn" type="range" min="20" max="100" step="5" value="100" aria-label="Opacity of this window"><b id="opacityVal" class="see-v">100%</b><span class="see-b"><button data-see-main="hover">SOLID UNDER THE MOUSE</button></span></div>
-                <div id="seeList"></div>
-              </div>
-              <small class="see-note">EVERY POP-OUT HAS ITS OWN SEE-THROUGH BUTTON TOO · CLICK-THROUGH SENDS THE MOUSE TO THE GAME: TURN IT OFF HERE, OR FROM THE TRAY ICON</small></div>
-          </section>
-          <section class="spage" data-spage="over">
-            <div class="scard" id="ovRow" data-find="ON-SCREEN NOTIFICATIONS OVERLAY INVITES BEACONS POP-UPS POPUPS SIZE TEST RRR REMINDER REPAIR REARM REFUEL">
-              <div class="slab"><b>NOTIFICATIONS</b><small>INVITES, BEACONS AND THE RRR REMINDER POP UP OVER THE GAME</small></div>
-              <div class="scol" id="ovBtns"><div class="seg3"><button data-ovon="1">ON</button><button data-ovon="0">OFF</button></div><div class="seg3"><button data-ovsize="s">SMALL</button><button data-ovsize="m">MEDIUM</button><button data-ovsize="l">LARGE</button></div><div class="seg3"><button data-ovtest="1">SHOW A TEST</button></div><div class="seg3" data-set="rrrScreen"><button data-v="on">SHOW RRR REMINDER</button><button data-v="off">HIDE RRR REMINDER</button></div></div>
-              <small class="note" id="ovNoApp"></small></div>
-            <div class="scard w3" id="inRow" data-find="STICK INPUTS OVERLAY JOYSTICK HOTAS PEDALS THROTTLE CALIBRATE BACKGROUND">
-              <div class="slab"><b>STICK INPUTS</b><small>YOUR STICKS AND PEDALS, DRAWN OVER THE GAME WHERE YOU PLACE THEM</small></div>
-              <div class="inset" id="inSet" style="display:none"></div><small class="note" id="inNoApp"></small></div>
-            <div class="scard w3" id="sovRow" data-find="MINING SCAN AUTO-READ ALERT OVERLAY ROCK ORE SIZE POSITION PLACE BACKGROUND">
-              <div class="slab"><b>MINING SCAN</b><small>WHAT AUTO-READ SAYS A ROCK IS, DRAWN OVER THE GAME WHERE YOU PLACE IT · AUTO-READ WORKS WHILE MINING IS OPEN</small></div>
-              <div class="inset" id="sovSet" style="display:none"></div><small class="note" id="sovNoApp"></small></div>
-            <div class="scard w3" id="voRow" data-find="VOICE ALERTS SPEECH SPEAK SAY MISSILE LOCK FLARE INCOMING PULL UP SHIELDS HULL MALE FEMALE VOLUME TEST SERIOUS MILITARY RELAXED FUN">
-              <div class="slab"><b>VOICE ALERTS</b><small>SAYS MISSILE LOCK, FLARE FLARE, PULL UP AND MORE · RECORDED VOICES, NOTHING LEAVES YOUR PC</small></div>
-              <div class="srow wide"><span>VOICE<small>TAP ONE TO HEAR IT AND USE IT</small></span><div class="vo-pick" id="voPick"></div></div>
-              <div class="srow wide"><span>HOW OFTEN<small>WHILE IT'S STILL HAPPENING</small></span><div class="seg3" data-set="voicePace"><button data-v="calm">CALM</button><button data-v="normal">NORMAL</button><button data-v="urgent">URGENT</button></div></div>
-              <div class="srow wide"><span>EACH TIME AFTER<small>STILL LOCKED: SAY IT LESS, THE SAME OR MORE</small></span><div class="seg3" data-set="voiceRepeat"><button data-v="once">ONCE ONLY</button><button data-v="less">LESS OFTEN</button><button data-v="steady">STEADY</button><button data-v="more">MORE OFTEN</button></div></div>
-              <div class="srow wide"><span>VOLUME</span><label class="in-bg"><b id="voVolVal">80%</b><input id="voVol" type="range" min="10" max="100" step="5" value="80" aria-label="Voice alert volume"></label></div>
-              <div class="srow wide"><span>ALERTS<small>TAP ONE TO SWITCH IT OFF · TEST PLAYS IT NOW</small></span><div class="vo-list" id="voList"></div></div>
-              <small class="note" id="voNote"></small></div>
-          </section>
-          <section class="spage" data-spage="game">
-            <div class="scard w3" data-find="GAME FOLDERS LIVE PTU TECH-PREVIEW INSTALL PATH STAR CITIZEN">
-              <div class="slab"><b>GAME FOLDERS</b><small>WHERE STAR CITIZEN IS · ADD EVERY BUILD YOU PLAY (LIVE, PTU, TECH-PREVIEW...) · FOR CONTRACTS AND YOUR KEYBINDS</small></div>
-              <div class="sline"><input id="gameIn" class="pathbox" spellcheck="false" autocomplete="off" placeholder="TYPE A FOLDER AND PRESS ENTER TO ADD IT">
-                <div class="seg3"><button data-game="browse">ADD FOLDER</button><button data-game="find">FIND</button><button data-game="reset">DEFAULT</button></div></div>
-              <div class="gamestat" id="gameStat"></div></div>
-            <div class="scard w3" id="linkCard" data-find="TELEMETRY CONNECTION PASSPHRASE CODE ANOTHER PC REMOTE NETWORK IP ADDRESS EXTERNAL LOCAL SERVICES">
-              <div class="slab"><b>GAME CONNECTION</b><small>WHERE STAR CITIZEN IS RUNNING · ITS TELEMETRY PASSPHRASE</small></div>
-              <div class="lkstat" id="lkStat"></div>
-              <div class="seg3" id="lkWhere"><button data-lk="here">THIS PC</button><button data-lk="away">ANOTHER PC</button></div>
-              <div class="sline lkrow" id="lkHostRow"><input id="lkHost" class="pathbox" spellcheck="false" autocomplete="off" placeholder="THE GAMING PC'S IP ADDRESS (LIKE 10.0.0.20) OR NAME"></div>
-              <div class="sline lkrow"><input id="lkCode" class="pathbox" type="password" spellcheck="false" autocomplete="new-password" placeholder="PASSPHRASE: IN THE GAME, OPTIONS › COMMS, FOIP, VR &amp; HEAD TRACKING">
-                <div class="seg3"><button data-lk="save">SAVE</button><button data-lk="clear" id="lkClear">FORGET PASSPHRASE</button></div></div>
-              <div class="lknote" id="lkNote"></div></div>
-            <div class="scard" data-find="DASH BUTTON KEYS KEYBINDS SCAN KEYBOARD ADD KEYS PRESSES">
-              <div class="slab"><b>DASH BUTTON KEYS</b><small>THE KEYS THE DASH PRESSES FOR YOU</small></div>
-              <span class="scount" id="bindSum"></span>
-              <div class="seg3"><button data-assignbinds="1">ADD KEYS FOR THE REST</button></div>
-              <div class="snote" id="bindAssign"></div>
-              <button class="slink" data-kblist="1">SEE THE LIST IN KEYBINDS ›</button></div>
-          </section>
-          <section class="spage" data-spage="social">
-            <div class="scard" id="socialRow" data-find="SOCIAL FEATURES FRIENDS PARTIES PARTY LFG LOOKING FOR GROUP OFF">
-              <div class="slab"><b>SOCIAL</b><small>FRIENDS, PARTIES, LOOKING FOR GROUP AND THE SOCIAL TAB</small></div>
-              <div class="seg3"><button data-social="1">ON</button><button data-social="0">OFF</button></div>
-              <div class="snote" id="socialNote">SOCIAL IS OFF: NO SOCIAL TAB, FRIENDS BUTTON, PARTY PANELS OR POP-UPS, AND NOTHING ABOUT YOU GOES TO THE PARTY SERVER. YOUR FRIENDS LIST IS KEPT.</div></div>
-            <div class="scard w2" id="acctRow" data-find="ACCOUNT SIGN IN TWITCH DISCORD SIGN OUT UNLINK NEW PC MOVE">
-              <div class="slab"><b>ACCOUNT</b><small id="acctWhen"></small></div><div class="seg3" id="acctBtns"></div></div>
-            <div class="scard" id="moveRow" data-find="MOVE TO A NEW APP NEW PC MOVE CODE TRANSFER">
-              <div class="slab"><b>MOVE TO A NEW APP</b><small>NOT SIGNED IN? A MOVE CODE TAKES YOUR FRIENDS TO ANOTHER PC OR A NEW COPY</small></div>
-              <div class="sline"><div class="seg3"><button data-move="get">GET A MOVE CODE</button></div><b id="moveCode"></b></div>
-              <div class="sline"><input id="moveIn" class="pathbox" spellcheck="false" autocomplete="off" maxlength="9" placeholder="HAVE ONE? TYPE IT HERE"><div class="seg3"><button data-move="use">MOVE HERE</button></div></div>
-              <div class="snote" id="moveNote">TYPE IT INTO SETTINGS ON THE NEW ONE WITHIN 10 MINUTES. FROM THEN ON BOTH APPS SHARE ONE FRIENDS LIST. <b class="mv-warn">DON'T SHOW A CODE ON STREAM: WHOEVER TYPES IT IN FIRST TAKES YOUR FRIENDS LIST. IT STAYS HIDDEN UNTIL YOU TAP IT.</b></div></div>
-          </section>
-          <section class="spage" data-spage="help">
-            <div class="scard updsec" id="updSec" data-find="UPDATES CHECK FOR UPDATES INSTALL AUTO UPDATE VERSION">
-              <div class="slab"><b>UPDATES</b><small class="updinfo"><span id="updVer"></span><span id="updStat"></span></small></div>
-              <div class="srow"><div class="seg3"><button data-upd="check" id="updCheck">CHECK NOW</button><button data-upd="install" id="updInstall">INSTALL</button></div></div>
-              <div class="srow" id="autoUpdRow"><em>INSTALL BY ITSELF WHEN THE APP STARTS</em><div class="seg3"><button data-au="1">ON</button><button data-au="0">OFF</button></div></div>
-              <details class="sfold" id="updBlock" hidden><summary class="slink">HOW TO LET THE APP THROUGH YOUR ANTIVIRUS<i class="sfold-arrow"></i></summary><div class="snote"><ol><li>OPEN YOUR ANTIVIRUS AND FIND EXCLUSIONS IN ITS SETTINGS. SOME CALL IT EXCEPTIONS OR ALLOWED APPS.</li><li>WINDOWS' OWN: WINDOWS SECURITY › VIRUS &amp; THREAT PROTECTION › MANAGE SETTINGS › ADD OR REMOVE EXCLUSIONS › ADD › FOLDER.</li><li>ADD THE SPOONER SYSTEMS FOLDER, AND NOTHING ELSE. NEVER SWITCH THE WHOLE ANTIVIRUS OFF.</li><li>COME BACK HERE AND TRY AGAIN.</li></ol><p>STILL BLOCKED? DOWNLOAD IT IN YOUR WEB BROWSER INSTEAD:</p><div class="seg3"><button data-upd="hand" id="updHand">DOWNLOAD THE UPDATE</button></div><p>THEN CLOSE THE APP, EXTRACT THE ZIP, COPY THE DATA FOLDER FROM YOUR OLD APP FOLDER INTO THE NEW ONE, AND OPEN START SPOONER SYSTEMS THERE.</p></div></details>
-              <div id="betaRow" style="display:none"><div class="snote" id="betaSay"></div><div class="srow"><div class="seg3"><button data-upd="beta" id="betaGet">GET THE BETA</button><button data-upd="stable" id="betaBack">BACK TO NORMAL</button></div></div></div>
-              <div class="snote updnotes" id="updNotes"></div></div>
-            <div class="scard w2" data-find="SOMETHING WRONG REPORT BUG SEND LOGS CRASHED GAME CRASH MEMORY SLOW CRASHING MINING SCANNER SCREENSHOT">
-              <div class="slab"><b>SOMETHING WRONG?</b><small>A REPORT IS SENT ONLY WHEN YOU PRESS ITS BUTTON</small></div>
-              <div class="shelp">
-                <div><div class="seg3"><button data-act="sendreport">SEND REPORT</button></div><small>THE APP'S LOGS, SETTINGS AND YOUR GAME HANDLE</small></div>
-                <div><div class="seg3"><button data-act="minereport">REPORT MINING SCANNER ISSUE</button></div><small>THIS WILL PRINT SCREEN THE GAME</small></div>
-                <div><div class="seg3"><button data-act="sendgamecrash">SEND GAME CRASH</button></div><small>STAR CITIZEN CRASHED?<span id="gameCrashWhen"></span></small></div>
-                <div><div class="seg3"><button data-act="memcheck">CHECK MEMORY</button></div><small>SLOW, OR CRASHING?<span id="memWhen"></span></small></div>
-                <div><div class="seg3"><button data-act="crashreport">SAVE CRASH REPORT</button></div><small>THE APP'S OWN DETAILS, SAVED TO A FILE</small></div>
-              </div>
-              <div class="snote ecodes">GOT A MESSAGE WITH A CODE LIKE SS-T02? TYPE THE CODE INTO /TELEMETRY-HELP ON OUR DISCORD FOR ITS FIX</div></div>
-            <div class="scard" id="countRow" data-find="COUNT ME USAGE ANONYMOUS STATS">
-              <div class="slab"><b>COUNT ME</b><small>ONCE A DAY: A RANDOM NUMBER AND THE VERSION, SO WE KNOW HOW MANY USE IT</small></div>
-              <div class="seg3"><button data-count="1">ON</button><button data-count="0">OFF</button></div></div>
-            <div class="scard wall" data-find="ABOUT TERMS LICENSE LICENCE LEGAL WARRANTY CIG CORSAIR DOWNLOAD">
-              <div class="slab"><b>ABOUT</b><small>UNOFFICIAL, FAN-MADE AND FREE · NOT AFFILIATED WITH CLOUD IMPERIUM OR CORSAIR · THE ONLY OFFICIAL DOWNLOAD IS GITHUB.COM/CITIZENSPOONER/SPOONERSYSTEMS-BETA</small></div>
-              <details class="sfold"><summary class="slink">READ THE FULL TERMS<i class="sfold-arrow"></i></summary>
-        <div class="snote">UNOFFICIAL AND FAN-MADE: NOT AFFILIATED WITH, ENDORSED OR SUPPORTED BY CLOUD IMPERIUM OR CORSAIR - PLEASE DON'T ASK CIG SUPPORT ABOUT IT. STAR CITIZEN(R), SQUADRON 42(R), RSI(R) AND CLOUD IMPERIUM(R) ARE TRADEMARKS OF CLOUD IMPERIUM RIGHTS LLC. THE SHIPS (MODELS INCLUDED), NAMES AND ALL OTHER GAME CONTENT BELONG TO CLOUD IMPERIUM RIGHTS LLC AND LTD.<br>
-          FREE AND NEVER FOR SALE: IF YOU PAID FOR IT, YOU WERE MISLED. THE ONLY OFFICIAL DOWNLOAD IS GITHUB.COM/CITIZENSPOONER/SPOONERSYSTEMS-BETA. AS-IS, WITH NO WARRANTY: YOU USE IT AT YOUR OWN RISK, AND FOLLOWING STAR CITIZEN'S OWN TERMS IS UP TO YOU. IT CHANGES YOUR GAME SETTINGS AND KEYBINDS ONLY WHEN YOU PRESS THOSE BUTTONS (BACKING THEM UP FIRST), PRESSES KEYBINDS ONLY WHEN YOU TAP A BUTTON WITH STAR CITIZEN IN FRONT, AND NEVER READS THE GAME'S MEMORY OR NETWORK TRAFFIC. A GAME PATCH CAN STOP PARTS OF IT WORKING.<br>
-          IT SENDS THINGS ONLY FOR PARTIES, FRIENDS, LOOKING FOR GROUP, ORGS, REPORTS YOU CHOOSE TO SEND AND UPDATE CHECKS. THE FULL TERMS, AND EXACTLY WHAT LEAVES YOUR PC, ARE IN THE LICENSE FILE IN THE APP FOLDER. PLEASE DON'T RE-SHARE THE FILES.</div>
-              </details></div>
-            <div class="scard wall" data-find="FAQ COMMON QUESTIONS HELP NOT WORKING NO TELEMETRY GREEN TICKS PASSPHRASE ACTIONS WRONG SCREEN MONITOR MOVE LOST HIDDEN WINDOW TRAY LOCKED BUTTONS KEYS ADMINISTRATOR ADMIN SHIP WHEEL EMOTES POP-UPS OVERLAY BORDERLESS UPDATE INSTALL ANTIVIRUS FIREWALL VPN FROZE FROZEN FREEZE BLANK RELOAD MINING SCANNER AUTO-READ DEMO LIVE">
-              <div class="slab"><b>COMMON QUESTIONS</b><small>TAP ONE TO SEE THE ANSWER</small></div>
-              <div class="sfaq">
-                <div>
-                  <details class="sfold"><summary class="slink">EVERY TICK IS GREEN BUT THERE'S STILL NO TELEMETRY<i class="sfold-arrow"></i></summary><div class="snote"><p>IN THE GAME: OPTIONS › COMMS, FOIP, VR &amp; HEAD TRACKING › TURN GAME TELEMETRY ON.</p><p>ALREADY ON? TURN IT OFF AND ON AGAIN, THEN GIVE IT A FEW SECONDS.</p><p>STILL NOTHING? GAME AND KEYS › GAME FOLDERS: TELEMETRY ON, ACTIONS ON AND PASSPHRASE EACH WANT A TICK, AND THE LINE UNDER THEM SAYS WHAT TO DO NEXT.</p></div></details>
-                  <details class="sfold"><summary class="slink">IT'S ON THE WRONG SCREEN OR WON'T MOVE<i class="sfold-arrow"></i></summary><div class="snote"><p>RIGHT-CLICK THE SPOONER SYSTEMS ICON IN THE TRAY (THE ^ BY THE CLOCK) › SCREEN, OR USE GENERAL › SCREEN HERE. IDENTIFY SCREENS SHOWS WHICH IS WHICH.</p><p>FILLING A SCREEN, THE APP STAYS LOCKED TO THAT ONE SCREEN. PICK FLOATING WINDOW TO MOVE IT: DRAG AN EMPTY PART OF THE TOP BAR, OR ANY EDGE TO RESIZE IT.</p><p>WON'T MOVE? CHECK THE COCKPIT LOCK IS OFF. LOST IT BEHIND SOMETHING? DOUBLE-CLICK THE TRAY ICON TO BRING IT BACK.</p></div></details>
-                  <details class="sfold"><summary class="slink">THE BUTTONS DON'T DO ANYTHING IN GAME<i class="sfold-arrow"></i></summary><div class="snote"><p>ON STAR CITIZEN 5.0 MOST BUTTONS, THE SHIP WHEEL AND EMOTES GO THROUGH THE GAME: TURN ON GAME TELEMETRY ACTIONS IN OPTIONS › COMMS, FOIP, VR &amp; HEAD TRACKING. IT'S OFF UNTIL YOU DO.</p><p>THE REST PRESS YOUR OWN KEYBINDS, AND ONLY WHILE STAR CITIZEN IS THE WINDOW IN FRONT. GAME AND KEYS SHOWS WHAT THE DASH CAN PRESS.</p><p>RUNNING STAR CITIZEN AS ADMINISTRATOR? RUN THE APP AS ADMINISTRATOR TOO, OR WINDOWS BLOCKS ITS KEY PRESSES.</p></div></details>
-                  <details class="sfold"><summary class="slink">THE POP-UPS DON'T SHOW OVER THE GAME<i class="sfold-arrow"></i></summary><div class="snote"><p>SET THE GAME TO BORDERLESS: WINDOWS LETS NOTHING DRAW OVER A FULL-SCREEN GAME.</p><p>TURN THEM ON OR OFF UNDER OVER THE GAME HERE, OR RIGHT-CLICK THE TRAY ICON › GAME OVERLAY.</p></div></details>
-                </div>
-                <div>
-                  <details class="sfold"><summary class="slink">THE UPDATE WON'T INSTALL<i class="sfold-arrow"></i></summary><div class="snote"><p>PRESS CHECK NOW UNDER UPDATES ABOVE: IT SAYS WHY IT COULDN'T.</p><p>BLOCKED? LET THE APP THROUGH YOUR ANTIVIRUS, FIREWALL OR VPN, AND KEEP ITS FOLDER SOMEWHERE YOU CAN WRITE TO, LIKE DOCUMENTS, NOT PROGRAM FILES.</p><p>STILL STUCK? DOWNLOAD THE NEWEST RELEASE BY HAND, UNZIP IT AND COPY THE DATA FOLDER FROM YOUR OLD COPY INTO IT TO KEEP YOUR SETTINGS.</p></div></details>
-                  <details class="sfold"><summary class="slink">THE DASH FROZE OR WENT BLANK<i class="sfold-arrow"></i></summary><div class="snote"><p>RIGHT-CLICK THE TRAY ICON › RELOAD.</p><p>STILL STUCK? QUIT FROM THE TRAY ICON, START THE APP AGAIN, THEN PRESS SEND REPORT ABOVE SO WE CAN SEE WHY.</p></div></details>
-                  <details class="sfold"><summary class="slink">THE MINING SCANNER DOESN'T READ THE ROCK<i class="sfold-arrow"></i></summary><div class="snote"><p>SWITCH AUTO-READ ON IN MINING'S RS SCAN PANEL. IT ONLY LOOKS WHILE MINING IS OPEN, STAR CITIZEN IS THE WINDOW IN FRONT AND YOU'RE SEATED IN A SHIP.</p><p>IT READS THE GAME'S OWN SCAN RESULTS, SO KEEP THEM ON SCREEN. THE DASH DOESN'T NEED TO BE OVER THE GAME: IF IT IS, IT HIDES ITSELF WHILE IT LOOKS.</p><p>STILL NOTHING? WITH THE SCAN ON SCREEN, PRESS REPORT MINING SCANNER ISSUE ABOVE: IT SENDS US A PICTURE OF IT.</p></div></details>
-                  <details class="sfold"><summary class="slink">IT SAYS DEMO. IS IT WORKING?<i class="sfold-arrow"></i></summary><div class="snote"><p>YES. UNTIL THE GAME SENDS DATA, THE DASH PLAYS A DEMO SO YOU CAN LOOK AROUND. GET INTO THE GAME AND THE BADGE AT THE TOP TURNS LIVE.</p><p>STILL DEMO WITH THE GAME RUNNING? SEE THE FIRST QUESTION.</p></div></details>
-                </div>
-              </div></div>
-          </section>
-          <section class="spage devonly" data-spage="dev">
-            <div class="scard wall" data-find="DEMO SHIP HANGAR EVERY SHIP MODEL">
-              <div class="slab"><b>DEMO SHIP</b><small>THE SHIP THE DEMO FLIES</small></div>
-              <div class="seg3"><button data-hangar="1">OPEN THE HANGAR · SEE EVERY MODEL BIG</button></div>
-              <div class="srow wide shipfilter"><div class="searchbox"><input id="shipSearch" class="pathbox" spellcheck="false" autocomplete="off" placeholder="SEARCH: NAME, MAKER OR CODE"><button id="shipClear" title="Clear the search">CLEAR &#10005;</button></div>
-                <div class="seg3" id="shipKind"><button data-kind="">ALL</button><button data-kind="spaceship">SHIPS</button><button data-kind="ground">GROUND</button><button data-kind="hover">HOVER</button></div>
-                <span class="scount" id="shipCount"></span></div>
-              <div class="smakers" id="shipMakers"></div>
-              <div class="shipgrid" id="shipgrid"></div>
-              <div class="snote" id="snote"></div></div>
-            <div class="scard wall limwrap" data-find="PARTY SERVER LIMITS ADMIN KEY">
-              <div class="slab"><b>PARTY SERVER LIMITS</b><small>YOUR DEV COPY ONLY - NEVER IN A RELEASE</small></div>
-              <div class="srow wide"><span>ADMIN KEY<small>RAILWAY'S ADMIN_KEY</small></span><div class="seg3"><input id="limKey" class="pathbox" type="password" spellcheck="false" autocomplete="off" placeholder="PASTE IT ONCE - KEPT ON THIS PC"><button data-lim="load">LOAD</button><button data-lim="save">SAVE</button><button data-lim="defaults">DEFAULTS</button></div></div>
-              <div class="snote" id="limUsers"></div>
-              <div class="snote" id="limStat">Load to see and change the party server's limits. Changes apply at once, for everyone.</div>
-              <div class="limgrid" id="limGrid"></div></div>
-          </section>
-        </div>
-      </div>
+    </header>
+    <div id="boards">
+      <main id="soon" hidden><div><b id="soonName"></b><span>NOT REBUILT YET · SWIPE OR PICK ANOTHER PAGE</span></div></main>
     </div>
-    <button class="iconbtn sclose" id="settingsClose" data-icon="close"></button>
+    <div id="pageSheet" hidden></div>
+    <div id="tray">
+      <div class="tr-l"><b>EDIT LAYOUT</b><span id="shapeNote"></span></div>
+      <div class="tr-hint">DROP ON A PANEL’S TOP HALF TO SWAP, LOWER HALF TO STACK, OR INTO SPACE TO MOVE · DRAG ITS CORNER TO RESIZE · ⚙ COLOUR AND LOOK · ✕ TAKES IT OFF</div>
+      <div id="trayList"></div>
+      <button id="trayAdd" class="tbtn">＋ ADD PANEL</button>
+      <div class="tr-r"><button id="fillBtn" class="tbtn ghost"></button><button id="resetBtn" class="tbtn ghost">RESET THIS PAGE</button><button id="doneBtn" class="tbtn">DONE</button></div>
     </div>
-    <div id="letterPad" class="panel">
-      <div class="padshow" id="letterShow"></div>
-      <div class="keys"><button data-lkey="A">A</button><button data-lkey="B">B</button><button data-lkey="C">C</button><button data-lkey="D">D</button><button data-lkey="E">E</button><button data-lkey="F">F</button><button data-lkey="G">G</button><button data-lkey="H">H</button><button data-lkey="I">I</button><button data-lkey="J">J</button><button data-lkey="K">K</button><button data-lkey="L">L</button><button data-lkey="M">M</button><button data-lkey="N">N</button><button data-lkey="O">O</button><button data-lkey="P">P</button><button data-lkey="Q">Q</button><button data-lkey="R">R</button><button data-lkey="S">S</button><button data-lkey="T">T</button><button data-lkey="U">U</button><button data-lkey="V">V</button><button data-lkey="W">W</button><button data-lkey="X">X</button><button data-lkey="Y">Y</button><button data-lkey="Z">Z</button><button data-lkey="0">0</button><button data-lkey="1">1</button><button data-lkey="2">2</button><button data-lkey="3">3</button><button data-lkey="4">4</button><button data-lkey="5">5</button><button data-lkey="6">6</button><button data-lkey="7">7</button><button data-lkey="8">8</button><button data-lkey="9">9</button><button data-lkey=" ">SPACE</button><button data-lkey="back">&#9003;</button><button data-lkey="clear">CLEAR</button><button data-lkey="done" class="ok">DONE</button></div>
-    </div>
-    <div id="hexPad" class="panel">
-      <div class="padshow num" id="padShow">#</div>
-      <div class="keys">
-        <button data-key="0">0</button><button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
-        <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button><button data-key="7">7</button>
-        <button data-key="8">8</button><button data-key="9">9</button><button data-key="a">A</button><button data-key="b">B</button>
-        <button data-key="c">C</button><button data-key="d">D</button><button data-key="e">E</button><button data-key="f">F</button>
-        <button data-key="back">&#9003;</button><button data-key="cancel">CANCEL</button><button data-key="ok" class="ok">SET</button>
-      </div>
-    </div>
+    <footer id="foot">
+      <span id="fStatus" class="ok"><i></i><b>SUIT SYSTEMS NOMINAL</b></span>
+      <span class="ann" id="anns" title="Ship warnings: unlit on foot"></span>
+      <span class="social"><button id="friendsBtn" class="fbtn"><span data-icon="friends"></span>FRIENDS</button><button id="friendAdd" class="fbtn add" title="Add a friend by code">+</button></span>
+      <span class="r"><span id="fShape"></span><span id="fWho"></span><span id="fServer"></span><span id="fFps"></span><span id="fSession"></span><span id="fClock"></span></span>
+    </footer>
   </div>
-  <div id="toast"></div>
-  <div id="standby"><div class="sb"><div class="brand"><b>SPOONER</b><i>//</i><span>SYSTEMS</span></div><div class="st">STANDBY</div><div class="sw">THE DASHBOARD IS NOT RUNNING</div></div></div>
 </div>
+<div id="pop" hidden></div>
+<div id="picker" hidden></div>
+<div id="threat" aria-live="assertive"><b id="threatTxt"></b></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="js/main.js"></script>
+<script type="module" src="js/exe.js"></script>   
 </body>
 </html>

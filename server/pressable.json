@@ -19,6 +19,8 @@
     "v_weapon_pip_toggle_lead_lag", "v_weapon_pip_combination_type_toggle", "v_weapon_pip_fade_toggle",
     "v_weapon_ui_scale_toggle",
 
-    "v_mfd_quick_action_repair_all"
+    "v_mfd_quick_action_repair_all",
+
+    "v_starmap", "mobiglas"
   ]
 }

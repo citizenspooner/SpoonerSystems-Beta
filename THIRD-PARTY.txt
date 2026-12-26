@@ -50,6 +50,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
+How the planets and moons turn (used by MAP): measured by players, the Murphy Exploration Group,
+and gathered by VerseTime (https://github.com/dydrmr/VerseTime). Thank you.
+
+Prices and shops (MAP > CARGO): reported by players to UEX (https://uexcorp.space).
+
 Barlow and Barlow Semi Condensed (app/fonts/Barlow-*.woff2, BarlowSemiCondensed-*.woff2) - the type
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 
