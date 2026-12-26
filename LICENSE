@@ -183,6 +183,9 @@ It only sends something in these cases:
   open and the game is in front. The pictures are never saved or sent.
 - Updates: the app asks GitHub whether there's a new version, and downloads
   it from GitHub when you press INSTALL.
+- The beta: without signing in, the app asks the party server whether a beta is
+  open to everyone, and for its download link if you choose it. It sends no name
+  and no number of yours. If you're signed in, see Map testers below.
 - Map testers: if you're signed in, the app asks the party server whether you're
   on the map tester list. If you are, it can give you a beta version, also from
   GitHub. The server keeps your sign-in name and when you were last seen on the

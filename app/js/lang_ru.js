@@ -862,6 +862,20 @@ YOU'RE ON THE TESTER LIST. YOU CAN GO BACK ANY TIME|ТЫ В СПИСКЕ ТЕС�
 YOU'RE ON THE MAP TESTER LIST|ТЫ В СПИСКЕ ТЕСТЕРОВ КАРТЫ
 NO BETA IS OUT YET|БЕТЫ ПОКА НЕТ
 GET THE BETA|СКАЧАТЬ БЕТУ
+YOU CAN GO BACK ANY TIME|ВЕРНУТЬСЯ МОЖНО В ЛЮБОЙ МОМЕНТ
+YOU'RE ON THE BETA|ТЫ В БЕТЕ
+HOW TO LET THE APP THROUGH YOUR ANTIVIRUS|КАК РАЗРЕШИТЬ ПРИЛОЖЕНИЕ В АНТИВИРУСЕ
+OPEN YOUR ANTIVIRUS AND FIND EXCLUSIONS IN ITS SETTINGS. SOME CALL IT EXCEPTIONS OR ALLOWED APPS.|ОТКРОЙТЕ АНТИВИРУС И НАЙДИТЕ В НАСТРОЙКАХ ИСКЛЮЧЕНИЯ. ИНОГДА ЭТО НАЗЫВАЕТСЯ РАЗРЕШЁННЫЕ ПРИЛОЖЕНИЯ.
+WINDOWS' OWN: WINDOWS SECURITY › VIRUS & THREAT PROTECTION › MANAGE SETTINGS › ADD OR REMOVE EXCLUSIONS › ADD › FOLDER.|ВСТРОЕННЫЙ В WINDOWS: БЕЗОПАСНОСТЬ WINDOWS › ЗАЩИТА ОТ ВИРУСОВ И УГРОЗ › УПРАВЛЕНИЕ НАСТРОЙКАМИ › ДОБАВЛЕНИЕ ИЛИ УДАЛЕНИЕ ИСКЛЮЧЕНИЙ › ДОБАВИТЬ › ПАПКА.
+ADD THE SPOONER SYSTEMS FOLDER, AND NOTHING ELSE. NEVER SWITCH THE WHOLE ANTIVIRUS OFF.|ДОБАВЬТЕ ПАПКУ SPOONER SYSTEMS И БОЛЬШЕ НИЧЕГО. НИКОГДА НЕ ОТКЛЮЧАЙТЕ ВЕСЬ АНТИВИРУС.
+COME BACK HERE AND TRY AGAIN.|ВЕРНИТЕСЬ СЮДА И ПОПРОБУЙТЕ СНОВА.
+STILL BLOCKED? DOWNLOAD IT IN YOUR WEB BROWSER INSTEAD:|ВСЁ ЕЩЁ БЛОКИРУЕТСЯ? СКАЧАЙТЕ ЧЕРЕЗ БРАУЗЕР:
+DOWNLOAD THE BETA|СКАЧАТЬ БЕТУ
+THEN CLOSE THE APP, EXTRACT THE ZIP, COPY THE DATA FOLDER FROM YOUR OLD APP FOLDER INTO THE NEW ONE, AND OPEN START SPOONER SYSTEMS THERE.|ЗАТЕМ ЗАКРОЙТЕ ПРИЛОЖЕНИЕ, РАСПАКУЙТЕ ZIP, СКОПИРУЙТЕ ПАПКУ DATA ИЗ СТАРОЙ ПАПКИ В НОВУЮ И ОТКРОЙТЕ ТАМ START SPOONER SYSTEMS.
+THE DOWNLOAD KEPT DROPPING OUT: CHECK YOUR INTERNET, THEN PRESS INSTALL TO TRY AGAIN|ЗАГРУЗКА ПОСТОЯННО ПРЕРЫВАЛАСЬ: ПРОВЕРЬТЕ ИНТЕРНЕТ И НАЖМИТЕ INSTALL
+THE SECURE CONNECTION WAS BLOCKED: LET SPOONER SYSTEMS THROUGH YOUR ANTIVIRUS, VPN OR FIREWALL, THEN PRESS CHECK NOW|ЗАЩИЩЁННОЕ СОЕДИНЕНИЕ ЗАБЛОКИРОВАНО: РАЗРЕШИТЕ SPOONER SYSTEMS В АНТИВИРУСЕ, VPN ИЛИ БРАНДМАУЭРЕ И НАЖМИТЕ CHECK NOW
+THE SECURE CONNECTION FAILED BECAUSE YOUR PC'S DATE OR TIME LOOKS WRONG: SET IT IN WINDOWS, THEN PRESS CHECK NOW|ЗАЩИЩЁННОЕ СОЕДИНЕНИЕ НЕ УДАЛОСЬ: ДАТА ИЛИ ВРЕМЯ НА ПК, ПОХОЖЕ, НЕВЕРНЫ. ИСПРАВЬТЕ ИХ В WINDOWS И НАЖМИТЕ CHECK NOW
+DOWNLOAD THE UPDATE|СКАЧАТЬ ОБНОВЛЕНИЕ
 BACK TO NORMAL|ВЕРНУТЬ ОБЫЧНУЮ
 TAP AGAIN TO GO BACK|НАЖМИ ЕЩЁ РАЗ, ЧТОБЫ ВЕРНУТЬ
 THE BETA IS OVER FOR YOU|БЕТА ДЛЯ ТЕБЯ ЗАКОНЧИЛАСЬ
