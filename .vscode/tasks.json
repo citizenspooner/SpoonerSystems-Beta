@@ -1,0 +1,59 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build",
+      "detail": "Compile src/SpoonerSystems.cs to bin/SpoonerSystems.exe",
+      "type": "process",
+      "command": "${env:WINDIR}\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe",
+      "args": [
+        "/nologo",
+        "/target:winexe",
+        "/platform:x64",
+        "/optimize+",
+        "/reference:System.Web.Extensions.dll",
+        "/reference:System.IO.Compression.dll",
+        "/reference:${workspaceFolder}\\bin\\Microsoft.Web.WebView2.Core.dll",
+        "/reference:System.Runtime.dll",
+        "/reference:System.Runtime.WindowsRuntime.dll",
+        "/reference:${env:WINDIR}\\System32\\WinMetadata\\Windows.Foundation.winmd",
+        "/reference:${env:WINDIR}\\System32\\WinMetadata\\Windows.Media.winmd",
+        "/reference:${env:WINDIR}\\System32\\WinMetadata\\Windows.Graphics.winmd",
+        "/reference:${env:WINDIR}\\System32\\WinMetadata\\Windows.Storage.winmd",
+        "/reference:${env:WINDIR}\\System32\\WinMetadata\\Windows.Globalization.winmd",
+        "/reference:${env:WINDIR}\\System32\\WinMetadata\\Windows.Security.winmd",
+        "/out:${workspaceFolder}\\bin\\SpoonerSystems.exe",
+        "${workspaceFolder}\\src\\SpoonerSystems.cs"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": "$msCompile",
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": true
+      }
+    },
+    {
+      "label": "Run",
+      "detail": "Build, then start bin/SpoonerSystems.exe",
+      "type": "process",
+      "command": "${workspaceFolder}\\bin\\SpoonerSystems.exe",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "dependsOn": "Build",
+      "dependsOrder": "sequence",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "never",
+        "panel": "shared"
+      }
+    }
+  ]
+}
